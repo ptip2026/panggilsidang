@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIPANGGIL JAKSEL - Sistem Pemanggilan Sidang</title>
+<title>SIPANGGIL JAKSEL V3 - Sistem Pemanggilan Sidang dengan Presensi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdn.tailwindcss.com"></script>
-<!-- Libraries untuk Import -->
 <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
@@ -49,12 +48,34 @@ body {
     background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%) !important;
     color: #0b1120 !important;
 }
+.list-item {
+    border-left: 4px solid transparent;
+    transition: all 0.3s ease;
+}
+/* Status Colors untuk List Item */
+.list-item.status-penggugat-hadir {
+    border-left-color: #eab308 !important;
+    background: linear-gradient(90deg, rgba(234, 179, 8, 0.1) 0%, rgba(15, 23, 42, 0.3) 100%);
+}
+.list-item.status-komplit {
+    border-left-color: #10b981 !important;
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.15) 0%, rgba(15, 23, 42, 0.3) 100%);
+}
+.list-item.status-selesai {
+    border-left-color: #ef4444 !important;
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.1) 0%, rgba(15, 23, 42, 0.3) 100%);
+    opacity: 0.8;
+}
+.list-item.status-dipanggil {
+    border-left-color: #3b82f6 !important;
+}
+.list-item.status-manual-called {
+    border-left-color: #f59e0b !important;
+}
 .list-item.active {
     background: rgba(212, 175, 55, 0.1);
     border-left-color: #d4af37;
 }
-.status-selesai {opacity: 0.7; border-left: 3px solid #10b981;}
-.status-dipanggil {border-left: 3px solid #3b82f6;}
 .wa-btn {
     background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
     color: white;
@@ -64,6 +85,11 @@ body {
 .wa-btn:hover {
     transform: scale(1.05);
     box-shadow: 0 0 10px rgba(37, 211, 102, 0.4);
+}
+.wa-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
 }
 .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -79,7 +105,6 @@ body {
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.3);
 }
-/* Logo styling */
 .logo-container {
     display: flex;
     align-items: center;
@@ -106,6 +131,50 @@ body {
     border-radius: 4px;
     color: #d4af37;
     font-size: 24px;
+}
+.timestamp-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.timestamp-badge.empty {
+    background: rgba(100, 116, 139, 0.2);
+    color: #94a3b8;
+    border: 1px solid rgba(100, 116, 139, 0.3);
+}
+@keyframes pulse-green {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+}
+.just-checked {
+    animation: pulse-green 0.6s ease-out;
+}
+.hadir-locked {
+    pointer-events: none;
+    opacity: 0.7;
+}
+.hadir-locked input[type="checkbox"] {
+    cursor: not-allowed;
+}
+.wa-btn-active {
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+}
+@keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+}
+.sub-menu-btn {
+    transition: all 0.3s ease;
+}
+.sub-menu-btn.active {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: #d4af37;
+    color: #d4af37;
 }
 @media print {
     @page {margin: 1.5cm; size: A4 portrait;}
@@ -210,10 +279,13 @@ body {
         height: 40px;
         margin-bottom: 2px;
     }
+    .timestamp-print {
+        font-size: 8pt;
+        color: #666;
+        font-style: italic;
+    }
 }
 .print-only {display: none;}
-
-/* Import Modal Styles */
 .mapping-row:hover {
     background: rgba(212, 175, 55, 0.05);
 }
@@ -237,14 +309,20 @@ body {
 .api-status-disconnected {
     color: #ef4444;
 }
+.time-24h {
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+}
+.sub-menu-active {
+    background: rgba(212, 175, 55, 0.2);
+    border-left: 3px solid #d4af37;
+}
 </style>
 <base target="_blank">
 </head>
 <body class="h-screen overflow-hidden flex flex-col bg-slate-900 no-print">
-<!-- HEADER -->
 <header class="h-16 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between px-6 z-20 shrink-0">
     <div class="flex items-center gap-4">
-        <!-- Logo Mahkamah Agung -->
         <div class="logo-container">
             <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJ3aw1Om4FHEN0_g7RLXQ2E0omsMjO-vfBjg&s" 
                  alt="Logo MA" 
@@ -265,18 +343,16 @@ body {
             <i class="fas fa-clock text-yellow-600"></i>
             <span id="realtimeClock" class="text-lg font-mono font-bold text-white">00:00:00</span>
         </div>
-        <!-- Tombol Import SIPP -->
         <button onclick="openImportModal()" class="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 border border-green-700 transition-all">
             <i class="fas fa-file-import text-green-300"></i>
             <span>Import dari SIPP</span>
         </button>
-        <!-- Tombol Sinkronisasi SIPP -->
         <button onclick="saveSippConfig(); fetchSidangFromAPI()" class="bg-purple-800 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 border border-purple-700 transition-all">
             <i class="fas fa-sync-alt text-purple-300"></i>
             <span>Sync SIPP</span>
         </button>
-        <button onclick="syncToSipp()" class="bg-indigo-800 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 border border-indigo-700 transition-all">
-            <i class="fas fa-cloud-upload-alt text-indigo-300"></i>
+        <button onclick="openWhatsAppModal()" class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 border border-green-500 transition-all shadow-lg shadow-green-900/30">
+            <i class="fab fa-whatsapp text-white"></i>
             <span>Kirim Presensi</span>
         </button>
         <button onclick="openPrintOptionsModal()" class="bg-blue-800 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 border border-blue-700 transition-all">
@@ -290,7 +366,6 @@ body {
     </div>
 </header>
 
-<!-- EDIT MODE NOTICE -->
 <div id="editNotice" class="hidden w-full py-2 px-6 bg-yellow-600/20 border-b border-yellow-600/30 flex items-center justify-between">
     <div class="flex items-center gap-2 text-yellow-500 text-sm">
         <i class="fas fa-pen-to-square"></i>
@@ -299,9 +374,7 @@ body {
     <button onclick="cancelEdit()" class="text-xs bg-red-600/20 hover:bg-red-600/30 text-red-400 px-3 py-1 rounded border border-red-600/30">Batal Edit</button>
 </div>
 
-<!-- MAIN LAYOUT -->
 <main class="flex-1 flex overflow-hidden">
-    <!-- LEFT COLUMN: INPUT FORM -->
     <section class="w-5/12 flex flex-col border-r border-slate-800 bg-[#0f1525]">
         <div class="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
             <div class="flex items-center gap-2 text-yellow-600 mb-2">
@@ -314,19 +387,25 @@ body {
                     <input type="date" id="inputTanggal" class="input-elegant w-full px-3 py-2 rounded-lg text-sm font-mono">
                 </div>
                 <div>
-                    <label class="block text-[10px] text-slate-500 mb-1 uppercase tracking-wider font-semibold">Waktu Sidang (default: 10:00 WIB)</label>
-                    <input type="time" id="inputWaktu" class="input-elegant w-full px-3 py-2 rounded-lg text-sm" value="10:00">
+                    <label class="block text-[10px] text-slate-500 mb-1 uppercase tracking-wider font-semibold">Waktu Sidang (24 Jam) *</label>
+                    <input type="text" id="inputWaktu" class="input-elegant w-full px-3 py-2 rounded-lg text-sm font-mono time-24h" 
+                           placeholder="HH:MM" maxlength="5" value="10:00"
+                           oninput="validateTimeInput(this)" onblur="formatTime24h(this)">
+                    <p class="text-[9px] text-slate-500 mt-1">Format: 24 Jam (contoh: 14:30)</p>
                 </div>
             </div>
             <div class="bg-yellow-900/10 border border-yellow-600/30 rounded-lg p-3">
                 <label class="block text-[10px] text-yellow-500 mb-1 uppercase tracking-wider font-bold flex items-center gap-2">
-                    <i class="fas fa-bell"></i> Waktu Panggilan (default: 09:45 WIB)
+                    <i class="fas fa-bell"></i> Waktu Panggilan (24 Jam) *
                 </label>
-                <input type="time" id="inputWaktuPanggilan" class="input-elegant w-full px-3 py-2 rounded-lg text-sm border-yellow-600/30" value="09:45">
-                <p class="text-[10px] text-yellow-600/70 mt-1 italic">Jam otomatis pemanggilan akan berbunyi</p>
+                <input type="text" id="inputWaktuPanggilan" class="input-elegant w-full px-3 py-2 rounded-lg text-sm font-mono time-24h border-yellow-600/30" 
+                       placeholder="HH:MM" maxlength="5" value="09:45"
+                       oninput="validateTimeInput(this)" onblur="formatTime24h(this); validateWaktuPanggilan()">
+                <p class="text-[10px] text-yellow-600/70 mt-1 italic">Jam otomatis pemanggilan akan berbunyi (Format: 24 Jam)</p>
+                <p id="waktuError" class="text-[10px] text-red-400 mt-1 hidden"><i class="fas fa-exclamation-circle"></i> Waktu panggilan sudah lewat!</p>
             </div>
             <div>
-                <label class="block text-[10px] text-slate-500 mb-1 uppercase tracking-wider font-semibold">Nomor Perkara (opsional)</label>
+                <label class="block text-[10px] text-slate-500 mb-1 uppercase tracking-wider font-semibold">Nomor Perkara *</label>
                 <input type="text" id="inputNomor" class="input-elegant w-full px-4 py-2 rounded-lg font-mono text-sm" placeholder="Contoh: 123/Pdt.G/2024/PN.Jkt.Sel">
             </div>
             <div>
@@ -423,7 +502,6 @@ body {
         </div>
     </section>
 
-    <!-- MIDDLE COLUMN: LIST JADWAL -->
     <section class="w-4/12 flex flex-col border-r border-slate-800 bg-[#0b1120]">
         <div class="p-4 border-b border-slate-800 bg-slate-900/30 flex flex-col gap-3">
             <div class="flex items-center justify-between">
@@ -434,7 +512,30 @@ body {
                 </div>
                 <span id="countBadge" class="text-[10px] bg-yellow-600/20 text-yellow-600 px-2 py-1 rounded-full font-bold">0</span>
             </div>
-            <!-- Pencarian -->
+            <!-- Sub Menu dengan Kehadiran Baru -->
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="showSubMenu('all')" id="btnAll" class="sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-yellow-600/20 text-yellow-600 border border-yellow-600/30">
+                    Semua
+                </button>
+                <button onclick="showSubMenu('kehadiran')" id="btnKehadiran" class="sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:border-yellow-600/50">
+                    Kehadiran
+                </button>
+                <button onclick="showSubMenu('komplit')" id="btnKomplit" class="sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:border-yellow-600/50">
+                    Pihak Komplit
+                </button>
+            </div>
+            <!-- Legend Status Warna -->
+            <div class="flex flex-wrap gap-2 text-[10px] mt-1">
+                <span class="flex items-center gap-1 text-slate-400">
+                    <span class="w-3 h-3 rounded bg-yellow-500/20 border border-yellow-500"></span> Penggugat Hadir
+                </span>
+                <span class="flex items-center gap-1 text-slate-400">
+                    <span class="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500"></span> Semua Hadir
+                </span>
+                <span class="flex items-center gap-1 text-slate-400">
+                    <span class="w-3 h-3 rounded bg-red-500/20 border border-red-500"></span> Selesai
+                </span>
+            </div>
             <div class="relative">
                 <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 text-xs"></i>
                 <input type="text" id="searchBox" oninput="renderList()" class="input-elegant w-full pl-9 pr-3 py-2 rounded-lg text-sm" placeholder="Cari nomor perkara, ruang, agenda, nama pihak...">
@@ -448,7 +549,6 @@ body {
         </div>
     </section>
 
-    <!-- RIGHT COLUMN: PRESENSI & PREVIEW -->
     <section class="w-3/12 flex flex-col bg-[#0b1120] p-6 overflow-hidden">
         <div class="flex-1 flex flex-col h-full overflow-hidden">
             <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2 border-b border-slate-800 pb-3 shrink-0">
@@ -491,7 +591,6 @@ body {
     </section>
 </main>
 
-<!-- MODAL IMPORT SIPP -->
 <div id="importModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden flex flex-col shadow-2xl">
         <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900">
@@ -510,7 +609,6 @@ body {
         </div>
 
         <div class="flex-1 overflow-y-auto bg-slate-900 scrollbar-thin">
-            <!-- Tabs -->
             <div class="flex border-b border-slate-800">
                 <button onclick="switchImportTab('file')" id="tab-file" class="px-6 py-3 text-sm font-medium text-yellow-600 border-b-2 border-yellow-600 bg-slate-800/50">
                     <i class="fas fa-file-upload mr-2"></i>Upload File
@@ -524,9 +622,7 @@ body {
             </div>
 
             <div class="p-6">
-                <!-- TAB FILE UPLOAD -->
                 <div id="content-file" class="space-y-4">
-                    <!-- Drop Zone -->
                     <div id="dropZone" class="drop-zone rounded-xl p-8 text-center cursor-pointer border-2 border-dashed border-yellow-600/30 hover:border-yellow-600/50 transition-colors" onclick="document.getElementById('fileInput').click()">
                         <input type="file" id="fileInput" class="hidden" accept=".csv,.xlsx,.xls,.xlsm" onchange="handleExcelUpload(event)">
                         <div class="mb-4">
@@ -546,7 +642,6 @@ body {
                         </p>
                     </div>
 
-                    <!-- File Info -->
                     <div id="fileInfo" class="hidden bg-slate-800/50 rounded-lg p-4 border border-slate-700">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-3">
@@ -567,7 +662,6 @@ body {
                         </div>
                     </div>
 
-                    <!-- Column Mapping -->
                     <div id="mappingSection" class="hidden space-y-4">
                         <div class="flex items-center justify-between">
                             <h4 class="text-sm font-bold text-slate-300">Mapping Kolom SIPP ke SIPANGGIL</h4>
@@ -595,22 +689,18 @@ body {
                                     </tr>
                                 </thead>
                                 <tbody id="mappingTableBody" class="divide-y divide-slate-800">
-                                    <!-- Dynamic content -->
                                 </tbody>
                             </table>
                         </div>
 
-                        <!-- Preview Data -->
                         <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-4">
                             <h5 class="text-xs font-bold text-slate-400 mb-3">Preview Data (5 Baris Pertama)</h5>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs" id="previewTable">
-                                    <!-- Dynamic content -->
                                 </table>
                             </div>
                         </div>
 
-                        <!-- Import Options -->
                         <div class="bg-yellow-900/10 border border-yellow-600/30 rounded-lg p-4">
                             <h5 class="text-xs font-bold text-yellow-600 mb-3">Opsi Import</h5>
                             <div class="grid grid-cols-2 gap-4">
@@ -623,7 +713,7 @@ body {
                                     <input type="number" id="waktuOffset" value="-15" class="input-elegant w-full px-3 py-2 rounded text-xs" placeholder="-15">
                                 </div>
                             </div>
-                            <div class="mt-3 flex items-center gap-4">
+                            <div class="mt-3 flex items-center gap-4 flex-wrap">
                                 <label class="flex items-center gap-2 text-xs text-slate-300">
                                     <input type="checkbox" id="skipExisting" class="accent-yellow-600">
                                     Lewati nomor perkara yang sudah ada
@@ -634,7 +724,7 @@ body {
                                 </label>
                                 <label class="flex items-center gap-2 text-xs text-slate-300">
                                     <input type="checkbox" id="parseMultiplePihak" checked class="accent-yellow-600">
-                                    Pisahkan multiple pihak (1., 2., 3., dll)
+                                    Pisahkan multiple pihak (Enter/newline & angka)
                                 </label>
                             </div>
                         </div>
@@ -646,7 +736,6 @@ body {
                     </div>
                 </div>
 
-                <!-- TAB API -->
                 <div id="content-api" class="hidden space-y-4">
                     <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-4">
                         <h4 class="text-sm font-bold text-slate-300 mb-4">Koneksi API SIPP PN Jaksel 1A Khusus</h4>
@@ -711,7 +800,6 @@ body {
                     </div>
                 </div>
 
-                <!-- TAB HISTORY -->
                 <div id="content-history" class="hidden">
                     <div class="bg-slate-800/30 rounded-lg border border-slate-700">
                         <table class="w-full text-xs">
@@ -725,7 +813,6 @@ body {
                                 </tr>
                             </thead>
                             <tbody id="importHistoryBody" class="divide-y divide-slate-800">
-                                <!-- Dynamic content -->
                             </tbody>
                         </table>
                     </div>
@@ -735,7 +822,6 @@ body {
     </div>
 </div>
 
-<!-- MODAL LAPORAN -->
 <div id="laporanModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
         <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900">
@@ -762,7 +848,6 @@ body {
     </div>
 </div>
 
-<!-- MODAL CETAK PRESENSI -->
 <div id="printOptionsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
         <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900">
@@ -781,7 +866,6 @@ body {
         </div>
         <div class="p-6 overflow-y-auto flex-1 bg-slate-900 scrollbar-thin">
             <div class="space-y-6">
-                <!-- Opsi Cetak -->
                 <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-5">
                     <h4 class="text-sm font-bold text-slate-300 mb-4">Pilih Opsi Cetak</h4>
                     <div class="space-y-3">
@@ -824,7 +908,6 @@ body {
                     </div>
                 </div>
                 
-                <!-- Preview -->
                 <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-5">
                     <h4 class="text-sm font-bold text-slate-300 mb-3">Preview Cetak</h4>
                     <div id="printPreview" class="text-xs text-slate-400 bg-slate-900 p-4 rounded border border-slate-800 max-h-60 overflow-y-auto">
@@ -849,7 +932,6 @@ body {
     </div>
 </div>
 
-<!-- MODAL KIRIM WHATSAPP -->
 <div id="whatsappModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
         <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900">
@@ -868,7 +950,6 @@ body {
         </div>
         <div class="p-6 overflow-y-auto flex-1 bg-slate-900 scrollbar-thin">
             <div class="space-y-6">
-                <!-- Opsi Kirim -->
                 <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-5">
                     <h4 class="text-sm font-bold text-slate-300 mb-4">Pilih Opsi Kirim</h4>
                     <div class="space-y-3">
@@ -892,7 +973,6 @@ body {
                     </div>
                 </div>
                 
-                <!-- Input Penerima -->
                 <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-5">
                     <h4 class="text-sm font-bold text-slate-300 mb-4">Data Penerima (Panitera Pengganti)</h4>
                     <div class="grid grid-cols-2 gap-4">
@@ -907,7 +987,6 @@ body {
                     </div>
                 </div>
                 
-                <!-- Preview Pesan -->
                 <div class="bg-slate-800/30 rounded-lg border border-slate-700 p-5">
                     <h4 class="text-sm font-bold text-slate-300 mb-3">Preview Pesan WhatsApp</h4>
                     <div id="waPreview" class="text-sm text-slate-300 bg-slate-900 p-4 rounded border border-slate-800 max-h-60 overflow-y-auto whitespace-pre-wrap">
@@ -932,7 +1011,32 @@ body {
     </div>
 </div>
 
-<!-- PRINT AREA - PRESENSI HARIAN -->
+<div id="inputNoHpModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl">
+        <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-white">Input Nomor HP</h3>
+            <button onclick="closeInputNoHpModal()" class="text-slate-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs text-slate-400 mb-2">Nama Pihak</label>
+                <input type="text" id="inputNoHpNama" class="input-elegant w-full px-3 py-2 rounded text-sm bg-slate-800" readonly>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-2">Nomor WhatsApp</label>
+                <input type="tel" id="inputNoHpValue" class="input-elegant w-full px-3 py-2 rounded text-sm" placeholder="62xxxxxxxxxxx" oninput="formatNoHpInput(this)">
+                <p class="text-[10px] text-slate-500 mt-1">Contoh: 6281234567890</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeInputNoHpModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded text-sm">Batal</button>
+                <button onclick="saveNoHpPihak()" class="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded text-sm font-bold">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="printPresensiArea" class="print-only">
     <table class="kop-surat-official">
         <tr>
@@ -983,7 +1087,6 @@ body {
     <div style="clear:both;"></div>
 </div>
 
-<!-- PRINT AREA - SATU PERKARA DETAIL -->
 <div id="printSingleArea" class="print-only">
     <table class="kop-surat-official">
         <tr>
@@ -1008,7 +1111,6 @@ body {
         <p style="font-size:12pt; margin-top:8px; font-weight:bold;" id="singlePerkaraTitle"></p>
     </div>
     <div id="singlePerkaraContent">
-        <!-- Akan diisi oleh JavaScript -->
     </div>
     <div style="margin-top:60px; width:100%;">
         <div style="width:250px; float:right; text-align:center;">
@@ -1024,21 +1126,23 @@ body {
 
 <script>
 // ==================== VARIABLES & INITIALIZATION ====================
-let jadwalList = JSON.parse(localStorage.getItem('sipanggil_jaksel_db_v9')) || [];
+let jadwalList = JSON.parse(localStorage.getItem('sipanggil_jaksel_db_v10')) || [];
 let selectedId = null;
 let editingId = null;
 let selectedItemData = null;
 let currentPreviewText = '';
 let processedCalls = new Set();
+let currentSubMenu = 'all';
 
-// Variables for Import
+// Database nomor HP PP yang permanen
+let ppPhoneDatabase = JSON.parse(localStorage.getItem('sipanggil_pp_phones_v2')) || {};
+
 let currentFileData = null;
 let currentFileHeaders = [];
 let currentFileType = '';
 let importHistory = JSON.parse(localStorage.getItem('sipanggil_import_history')) || [];
 let savedMappings = JSON.parse(localStorage.getItem('sipanggil_mapping_templates')) || {};
 
-// SIPP API Variables
 let sippToken = localStorage.getItem('sipp_token') || '';
 let sippConfig = JSON.parse(localStorage.getItem('sipp_config')) || {
     baseUrl: 'http://192.168.1.2/sipp',
@@ -1046,7 +1150,9 @@ let sippConfig = JSON.parse(localStorage.getItem('sipp_config')) || {
     password: 'sk211205'
 };
 
-// Field mapping configuration
+let currentInputNoHpJadwalId = null;
+let currentInputNoHpIndex = null;
+
 const fieldMappings = {
     'tanggal': { label: 'Tanggal Sidang', required: false, example: '2024-01-15' },
     'waktu': { label: 'Waktu Sidang', required: false, example: '10:00' },
@@ -1061,10 +1167,8 @@ const fieldMappings = {
     'pp': { label: 'Panitera Pengganti', required: false, example: 'PP Nama' }
 };
 
-// Field yang diizinkan untuk import
 const allowedImportFields = ['tanggal', 'waktu', 'nomor', 'ruang', 'agenda', 'penggugat', 'tergugat', 'hakim', 'pp'];
 
-// Template mapping khusus untuk SIPP PN Jaksel
 const sippMappingTemplates = {
     'SIPP Standard': {
         'NO': 'nomor',
@@ -1102,23 +1206,19 @@ function updateClock() {
 setInterval(updateClock, 1000);
 setTimeout(updateClock, 0);
 
-// Set default dates
 document.getElementById('inputTanggal').valueAsDate = new Date();
 document.getElementById('filterTanggal').valueAsDate = new Date();
 document.getElementById('defaultTanggal').valueAsDate = new Date();
 
-// Set SIPP API config values
 document.getElementById('apiBaseUrl').value = sippConfig.baseUrl;
 document.getElementById('apiUsername').value = sippConfig.username;
 
-// Initialize UI
 resetTemplateDefault();
 renderList();
 renderImportHistory();
 loadSavedTemplates();
 checkSippConnection();
 
-// Update API status display
 if (sippToken) {
     document.getElementById('apiStatus').innerHTML = `
         <i class="fas fa-circle text-green-500"></i>
@@ -1126,7 +1226,6 @@ if (sippToken) {
     `;
 }
 
-// Event listener untuk radio button cetak
 document.querySelectorAll('input[name="printOption"]').forEach(radio => {
     radio.addEventListener('change', function() {
         const dateRangeInputs = document.getElementById('dateRangeInputs');
@@ -1142,445 +1241,228 @@ document.querySelectorAll('input[name="printOption"]').forEach(radio => {
     });
 });
 
-// Event listener untuk radio button WhatsApp
 document.querySelectorAll('input[name="waOption"]').forEach(radio => {
     radio.addEventListener('change', updateWAPreview);
 });
 
-// ==================== FUNGSI PENCARIAN ====================
-function searchJadwal(keyword) {
-    if (!keyword || keyword.trim() === '') {
-        return jadwalList;
-    }
-    
-    const searchTerm = keyword.toLowerCase().trim();
-    return jadwalList.filter(item => {
-        // Cari di nomor perkara
-        if (item.nomor.toLowerCase().includes(searchTerm)) return true;
-        
-        // Cari di ruang sidang
-        if (item.ruang.toLowerCase().includes(searchTerm)) return true;
-        
-        // Cari di agenda
-        if (item.agenda.toLowerCase().includes(searchTerm)) return true;
-        
-        // Cari di nama pihak
-        for (const pihak of item.pihak) {
-            if (pihak.nama.toLowerCase().includes(searchTerm)) return true;
-            if (pihak.jenis.toLowerCase().includes(searchTerm)) return true;
-        }
-        
-        return false;
-    });
+// ==================== PP PHONE DATABASE FUNCTIONS ====================
+function savePPPhone(namaPP, noHp) {
+    if (!namaPP || !noHp) return;
+    const normalizedName = namaPP.trim().toLowerCase().replace(/\s+/g, ' ');
+    ppPhoneDatabase[normalizedName] = {
+        nama: namaPP.trim(),
+        noHp: noHp,
+        updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem('sipanggil_pp_phones_v2', JSON.stringify(ppPhoneDatabase));
 }
 
-// ==================== FUNGSI IMPORT YANG DIPERBAIKI ====================
-function parseMultiplePihak(text, parseNumbers = true) {
+function getPPPhone(namaPP) {
+    if (!namaPP) return null;
+    const normalizedName = namaPP.trim().toLowerCase().replace(/\s+/g, ' ');
+    const data = ppPhoneDatabase[normalizedName];
+    return data ? data.noHp : null;
+}
+
+// ==================== TIME INPUT VALIDATION ====================
+function validateTimeInput(input) {
+    let value = input.value.replace(/[^\d:]/g, '');
+    if (value.length === 2 && !value.includes(':') && input.value.length > 2) {
+        value += ':';
+    }
+    if (value.length > 5) value = value.substring(0, 5);
+    input.value = value;
+}
+
+function formatTime24h(input) {
+    let value = input.value;
+    if (!value) return;
+    
+    const parts = value.split(':');
+    let hours = parseInt(parts[0]) || 0;
+    let minutes = parseInt(parts[1]) || 0;
+    
+    if (hours > 23) hours = 23;
+    if (minutes > 59) minutes = 59;
+    
+    input.value = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+function validateWaktuPanggilan() {
+    const tanggal = document.getElementById('inputTanggal').value;
+    const waktuPanggilan = document.getElementById('inputWaktuPanggilan').value;
+    const errorEl = document.getElementById('waktuError');
+    
+    if (!tanggal || !waktuPanggilan) {
+        errorEl.classList.add('hidden');
+        return true;
+    }
+    
+    const now = new Date();
+    const selectedDateTime = new Date(tanggal + 'T' + waktuPanggilan);
+    
+    if (selectedDateTime < now) {
+        errorEl.classList.remove('hidden');
+        return false;
+    } else {
+        errorEl.classList.add('hidden');
+        return true;
+    }
+}
+
+// ==================== SUB MENU DENGAN KEHADIRAN ====================
+function showSubMenu(menu) {
+    currentSubMenu = menu;
+    const btnAll = document.getElementById('btnAll');
+    const btnKehadiran = document.getElementById('btnKehadiran');
+    const btnKomplit = document.getElementById('btnKomplit');
+    
+    // Reset all buttons
+    [btnAll, btnKehadiran, btnKomplit].forEach(btn => {
+        btn.className = 'sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:border-yellow-600/50';
+    });
+    
+    // Set active button
+    if (menu === 'all') {
+        btnAll.className = 'sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-yellow-600/20 text-yellow-600 border border-yellow-600/30 active';
+    } else if (menu === 'kehadiran') {
+        btnKehadiran.className = 'sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-yellow-600/20 text-yellow-600 border border-yellow-600/30 active';
+    } else if (menu === 'komplit') {
+        btnKomplit.className = 'sub-menu-btn flex-1 py-2 px-2 rounded-lg text-xs font-medium bg-yellow-600/20 text-yellow-600 border border-yellow-600/30 active';
+    }
+    
+    renderList();
+}
+
+// ==================== PARSE MAJELIS HAKIM DENGAN GELAR ====================
+function parseHakimDenganGelar(text) {
+    if (!text || typeof text !== 'string') return [];
+    
+    const cleanedText = text.trim();
+    if (cleanedText === '' || cleanedText === '-') return [];
+    
+    // Split berdasarkan newline
+    const lines = cleanedText.split(/\r?\n/).map(n => n.trim()).filter(n => n !== '');
+    
+    let names = [];
+    
+    if (lines.length > 1) {
+        // Multiple lines - parse setiap line
+        lines.forEach(line => {
+            // Hapus nomor urut di awal
+            const cleanedLine = line.replace(/^\s*\d+[\.\)]\s*/, '').trim();
+            if (cleanedLine && cleanedLine !== '-') {
+                names.push(cleanedLine);
+            }
+        });
+    } else if (lines.length === 1) {
+        // Satu line, cek ada titik setelah gelar
+        const line = lines[0];
+        // Pattern: NAMA, S.H. atau NAMA, S.H. atau NAMA S.H. dll
+        // Split berdasarkan pattern yang mengindikasikan nama berikutnya
+        // Cari pattern seperti ", S.H." atau ", S.H" diikuti spasi dan huruf kapital (nama berikutnya)
+        
+        // Pattern lebih kompleks: split jika ada koma setelah gelar diikuti spasi dan huruf kapital
+        const regex = /([A-Z][A-Z\s\.\-]+,\s*(?:S\.H\.?|M\.H\.?|S\.H\.M\.H\.?|S\.H\.M\.Kn\.?|S\.E\.|S\.E\.M\.M\.|dr\.|Prof\.|Drs\.|H\.)\s*(?=[A-Z]))/g;
+        
+        // Alternatif: split berdasarkan newline atau titik setelah gelar umum
+        const parts = line.split(/(?<=\,\s*S\.H\.)\s+(?=[A-Z])|(?<=\,\s*M\.H\.)\s+(?=[A-Z])|(?<=\,\s*S\.H\.M\.H\.)\s+(?=[A-Z])|(?<=\s+S\.H\.)\s+(?=[A-Z][a-z])/);
+        
+        if (parts.length > 1) {
+            names = parts.map(p => p.trim()).filter(p => p && p !== '-');
+        } else {
+            // Coba split berdasarkan nomor urut
+            const numberedParts = line.split(/\s*\d+[\.\)]\s*/).map(n => n.trim()).filter(n => n !== '' && n !== '-');
+            if (numberedParts.length > 1) {
+                names = numberedParts;
+            } else {
+                names = [line];
+            }
+        }
+    }
+    
+    return names;
+}
+
+// ==================== FUNGSI PARSING YANG DIPERBARUI ====================
+function parseMultiplePihak(text, parseNumbers = true, jenisPihak = '') {
     if (!text || typeof text !== 'string') return [];
     
     let cleanedText = text.trim();
     if (cleanedText === '' || cleanedText === '-') return [];
     
-    // Jika ada pola angka 1., 2., 3., dll
-    if (parseNumbers && /\d+\.\s/.test(cleanedText)) {
-        const parts = cleanedText.split(/\d+\.\s*/).filter(part => part.trim() !== '');
-        return parts.map(part => part.trim());
+    // Untuk Panitera Pengganti - tidak diparsing, satu orang saja
+    if (jenisPihak === 'pp' || jenisPihak === 'panitera' || jenisPihak === 'Panitera Pengganti (PP)') {
+        return [cleanedText.replace(/\s+/g, ' ').trim()];
     }
     
-    // Jika dipisahkan oleh koma
-    if (cleanedText.includes(',')) {
-        return cleanedText.split(',').map(part => part.trim()).filter(part => part !== '');
+    // Untuk Majelis Hakim atau Hakim Ketua - gunakan parser khusus dengan gelar
+    if (jenisPihak === 'hakim' || jenisPihak === 'majelis' || jenisPihak === 'Majelis Hakim' || 
+        jenisPihak.includes('Hakim')) {
+        return parseHakimDenganGelar(text);
     }
     
-    // Jika dipisahkan oleh titik koma
-    if (cleanedText.includes(';')) {
-        return cleanedText.split(';').map(part => part.trim()).filter(part => part !== '');
-    }
+    // Untuk pihak lain (Penggugat, Tergugat, dll)
+    let names = [];
+    const lines = cleanedText.split(/\r?\n/).map(n => n.trim()).filter(n => n !== '');
     
-    // Jika hanya satu nama
-    return [cleanedText];
-}
-
-function processImport() {
-    try {
-        console.log('Memulai proses import...');
-        
-        if (!currentFileData || currentFileData.length === 0) {
-            alert('Tidak ada data untuk diimport!');
-            return;
-        }
-
-        // Get mapping configuration
-        const mapping = {};
-        document.querySelectorAll('.mapping-select').forEach(select => {
-            const header = select.getAttribute('data-header');
-            const value = select.value;
-            
-            const checkbox = Array.from(document.querySelectorAll('.import-checkbox')).find(cb => {
-                return cb.getAttribute('data-header') === header;
-            });
-            
-            const isChecked = checkbox ? checkbox.checked : true;
-            
-            if (value && allowedImportFields.includes(value) && isChecked) {
-                mapping[value] = header;
+    if (lines.length > 1) {
+        lines.forEach(line => {
+            const cleanedLine = line.replace(/^\s*\d+[\.\)]\s*/, '').trim();
+            if (cleanedLine && cleanedLine !== '-') {
+                names.push(cleanedLine);
             }
         });
-
-        console.log('Mapping config:', mapping);
-
-        const defaultTanggal = document.getElementById('defaultTanggal').value;
-        const waktuOffset = parseInt(document.getElementById('waktuOffset').value) || -15;
-        const skipExisting = document.getElementById('skipExisting').checked;
-        const generateTemplate = document.getElementById('generateTemplate').checked;
-        const parseMultiplePihakFlag = document.getElementById('parseMultiplePihak').checked;
-
-        let importedCount = 0;
-        let updatedCount = 0;
-        let skippedCount = 0;
-        let errorCount = 0;
-
-        // Process each row
-        currentFileData.forEach((row, index) => {
-            try {
-                // Parse tanggal
-                let tanggal = defaultTanggal;
-                if (mapping['tanggal']) {
-                    let tanggalValue = row[mapping['tanggal']];
-                    if (typeof tanggalValue === 'number') {
-                        // Excel date serial number
-                        const excelEpoch = new Date(1899, 11, 30);
-                        tanggal = new Date(excelEpoch.getTime() + tanggalValue * 86400000);
-                        tanggal = tanggal.toISOString().split('T')[0];
-                    } else if (typeof tanggalValue === 'string') {
-                        // Coba parsing format Indonesia: dd/mm/yyyy
-                        const parts = tanggalValue.split(/[/\-\.]/);
-                        if (parts.length === 3) {
-                            const day = parts[0].padStart(2, '0');
-                            const month = parts[1].padStart(2, '0');
-                            const year = parts[2].length === 2 ? '20' + parts[2] : parts[2];
-                            tanggal = `${year}-${month}-${day}`;
-                        } else {
-                            // Coba parsing format lain
-                            const dateObj = new Date(tanggalValue);
-                            if (!isNaN(dateObj.getTime())) {
-                                tanggal = dateObj.toISOString().split('T')[0];
-                            }
-                        }
-                    }
-                }
-
-                // Parse waktu - default 10:00
-                let waktu = '10:00';
-                if (mapping['waktu']) {
-                    let waktuValue = row[mapping['waktu']];
-                    if (typeof waktuValue === 'number') {
-                        const hours = Math.floor(waktuValue * 24);
-                        const minutes = Math.round((waktuValue * 24 - hours) * 60);
-                        waktu = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-                    } else if (typeof waktuValue === 'string') {
-                        // Normalisasi format waktu
-                        waktuValue = waktuValue.replace(/\./g, ':').trim();
-                        // Ambil hanya jam dan menit
-                        const match = waktuValue.match(/(\d{1,2})[:.](\d{1,2})/);
-                        if (match) {
-                            const hours = match[1].padStart(2, '0');
-                            const minutes = match[2].padStart(2, '0');
-                            waktu = `${hours}:${minutes}`;
-                        }
-                    }
-                }
-
-                // Parse nomor perkara
-                let nomor = `TANPA_NOMOR_${Date.now()}_${index}`;
-                if (mapping['nomor']) {
-                    const nomorValue = String(row[mapping['nomor']] || '').trim();
-                    if (nomorValue) {
-                        nomor = nomorValue;
-                    }
-                }
-
-                // Check if exists (by nomor)
-                const existingIndex = jadwalList.findIndex(j => j.nomor === nomor);
-                if (skipExisting && existingIndex !== -1) {
-                    console.log(`Baris ${index + 1}: Nomor perkara ${nomor} sudah ada, dilewati`);
-                    skippedCount++;
-                    return;
-                }
-
-                // Jika sudah ada dan tidak skip, update data yang ada
-                if (existingIndex !== -1) {
-                    // Update data yang sudah ada
-                    const existingItem = jadwalList[existingIndex];
-                    
-                    // Update field yang ada mapping-nya
-                    if (mapping['tanggal']) {
-                        existingItem.tanggal = tanggal;
-                    }
-                    if (mapping['waktu']) {
-                        existingItem.waktu = waktu;
-                    }
-                    if (mapping['ruang']) {
-                        existingItem.ruang = row[mapping['ruang']] || 'Ruang Sidang Utama';
-                    }
-                    if (mapping['agenda']) {
-                        existingItem.agenda = row[mapping['agenda']] || '-';
-                    }
-                    
-                    // Update pihak jika ada mapping
-                    const newPihak = [];
-                    if (mapping['penggugat']) {
-                        const penggugatList = parseMultiplePihakFlag ? 
-                            parseMultiplePihak(String(row[mapping['penggugat']]), true) : 
-                            [String(row[mapping['penggugat']])];
-                        penggugatList.forEach(nama => {
-                            if (nama && nama.trim() && nama.trim() !== '-') {
-                                newPihak.push({ 
-                                    jenis: 'Penggugat', 
-                                    nama: nama.trim(), 
-                                    noHp: '', 
-                                    hadir: false 
-                                });
-                            }
-                        });
-                    }
-                    
-                    if (mapping['tergugat']) {
-                        const tergugatList = parseMultiplePihakFlag ? 
-                            parseMultiplePihak(String(row[mapping['tergugat']]), true) : 
-                            [String(row[mapping['tergugat']])];
-                        tergugatList.forEach(nama => {
-                            if (nama && nama.trim() && nama.trim() !== '-') {
-                                newPihak.push({ 
-                                    jenis: 'Tergugat', 
-                                    nama: nama.trim(), 
-                                    noHp: '', 
-                                    hadir: false 
-                                });
-                            }
-                        });
-                    }
-                    
-                    if (mapping['hakim']) {
-                        const hakimList = parseMultiplePihakFlag ? 
-                            parseMultiplePihak(String(row[mapping['hakim']]), true) : 
-                            [String(row[mapping['hakim']])];
-                        hakimList.forEach((nama, idx) => {
-                            if (nama && nama.trim() && nama.trim() !== '-') {
-                                const jenis = idx === 0 ? 'Hakim Ketua' : `Hakim Anggota ${idx}`;
-                                newPihak.push({ 
-                                    jenis, 
-                                    nama: nama.trim(), 
-                                    noHp: '', 
-                                    hadir: false 
-                                });
-                            }
-                        });
-                    }
-                    
-                    if (mapping['pp']) {
-                        const ppList = parseMultiplePihakFlag ? 
-                            parseMultiplePihak(String(row[mapping['pp']]), true) : 
-                            [String(row[mapping['pp']])];
-                        ppList.forEach(nama => {
-                            if (nama && nama.trim() && nama.trim() !== '-') {
-                                newPihak.push({ 
-                                    jenis: 'Panitera Pengganti (PP)', 
-                                    nama: nama.trim(), 
-                                    noHp: '', 
-                                    hadir: false 
-                                });
-                            }
-                        });
-                    }
-                    
-                    // Jika ada pihak baru, tambahkan ke yang sudah ada (jangan overwrite)
-                    if (newPihak.length > 0) {
-                        // Gabungkan pihak yang sudah ada dengan yang baru
-                        const existingPihakNames = existingItem.pihak.map(p => p.nama.toLowerCase());
-                        newPihak.forEach(p => {
-                            if (!existingPihakNames.includes(p.nama.toLowerCase())) {
-                                existingItem.pihak.push(p);
-                            }
-                        });
-                    }
-                    
-                    existingItem.updatedAt = new Date().toISOString();
-                    updatedCount++;
-                    console.log(`Baris ${index + 1}: Berhasil update ${nomor}`);
-                    return;
-                }
-
-                // Parse ruang - default Ruang Sidang Utama
-                let ruang = 'Ruang Sidang Utama';
-                if (mapping['ruang']) {
-                    const ruangValue = String(row[mapping['ruang']] || '').trim();
-                    if (ruangValue) {
-                        ruang = ruangValue;
-                    }
-                }
-
-                // Parse agenda - default '-'
-                let agenda = '-';
-                if (mapping['agenda']) {
-                    const agendaValue = String(row[mapping['agenda']] || '').trim();
-                    if (agendaValue) {
-                        agenda = agendaValue;
-                    }
-                }
-
-                // Calculate waktu panggilan
-                let [hours, minutes] = waktu.split(':').map(Number);
-                if (isNaN(hours)) hours = 10;
-                if (isNaN(minutes)) minutes = 0;
-                
-                let callDate = new Date(tanggal);
-                callDate.setHours(hours, minutes + waktuOffset);
-                const waktuPanggilan = `${String(callDate.getHours()).padStart(2, '0')}:${String(callDate.getMinutes()).padStart(2, '0')}`;
-
-                // Build pihak list dengan parsing multiple pihak
-                const pihak = [];
-                
-                if (mapping['penggugat']) {
-                    const penggugatList = parseMultiplePihakFlag ? 
-                        parseMultiplePihak(String(row[mapping['penggugat']]), true) : 
-                        [String(row[mapping['penggugat']])];
-                    penggugatList.forEach(nama => {
-                        if (nama && nama.trim() && nama.trim() !== '-') {
-                            pihak.push({ 
-                                jenis: 'Penggugat', 
-                                nama: nama.trim(), 
-                                noHp: '', 
-                                hadir: false 
-                            });
-                        }
-                    });
-                }
-                
-                if (mapping['tergugat']) {
-                    const tergugatList = parseMultiplePihakFlag ? 
-                        parseMultiplePihak(String(row[mapping['tergugat']]), true) : 
-                        [String(row[mapping['tergugat']])];
-                    tergugatList.forEach(nama => {
-                        if (nama && nama.trim() && nama.trim() !== '-') {
-                            pihak.push({ 
-                                jenis: 'Tergugat', 
-                                nama: nama.trim(), 
-                                noHp: '', 
-                                hadir: false 
-                            });
-                        }
-                    });
-                }
-                
-                if (mapping['hakim']) {
-                    const hakimList = parseMultiplePihakFlag ? 
-                        parseMultiplePihak(String(row[mapping['hakim']]), true) : 
-                        [String(row[mapping['hakim']])];
-                    hakimList.forEach((nama, idx) => {
-                        if (nama && nama.trim() && nama.trim() !== '-') {
-                            const jenis = idx === 0 ? 'Hakim Ketua' : `Hakim Anggota ${idx}`;
-                            pihak.push({ 
-                                jenis, 
-                                nama: nama.trim(), 
-                                noHp: '', 
-                                hadir: false 
-                            });
-                        }
-                    });
-                }
-                
-                if (mapping['pp']) {
-                    const ppList = parseMultiplePihakFlag ? 
-                        parseMultiplePihak(String(row[mapping['pp']]), true) : 
-                        [String(row[mapping['pp']])];
-                    ppList.forEach(nama => {
-                        if (nama && nama.trim() && nama.trim() !== '-') {
-                            pihak.push({ 
-                                jenis: 'Panitera Pengganti (PP)', 
-                                nama: nama.trim(), 
-                                noHp: '', 
-                                hadir: false 
-                            });
-                        }
-                    });
-                }
-
-                // Tambahkan pihak default jika kosong
-                if (pihak.length === 0) {
-                    pihak.push({ 
-                        jenis: 'Pihak Lainnya', 
-                        nama: '-', 
-                        noHp: '', 
-                        hadir: false 
-                    });
-                }
-
-                // Generate template TTS
-                let template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pukul {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
-                
-                if (!generateTemplate) {
-                    template = document.getElementById('inputTemplateTTS').value || template;
-                }
-
-                const newJadwal = {
-                    id: Date.now() + Math.random(),
-                    tanggal: String(tanggal),
-                    waktu: String(waktu),
-                    waktuPanggilan,
-                    nomor,
-                    ruang: String(ruang),
-                    agenda: String(agenda),
-                    template,
-                    pihak,
-                    called: false,
-                    selesai: false,
-                    allPresentMarked: false,
-                    updatedAt: new Date().toISOString(),
-                    createdAt: new Date().toISOString(),
-                    importedFrom: 'SIPP'
-                };
-
-                jadwalList.push(newJadwal);
-                importedCount++;
-                console.log(`Baris ${index + 1}: Berhasil import ${nomor}`);
-                
-            } catch (error) {
-                console.error(`Error pada baris ${index + 1}:`, error);
-                errorCount++;
-            }
-        });
-
-        // Save to database
-        saveDB();
-        renderList();
-
-        // Add to history
-        addToHistory({
-            source: 'File Upload: ' + document.getElementById('fileName').textContent,
-            count: importedCount,
-            updated: updatedCount,
-            skipped: skippedCount,
-            errors: errorCount,
-            timestamp: new Date().toISOString()
-        });
-
-        let message = `Import selesai! ${importedCount} data baru ditambahkan, ${updatedCount} data diupdate, ${skippedCount} dilewati.`;
-        if (errorCount > 0) {
-            message += ` Terjadi ${errorCount} error.`;
+    } else if (lines.length === 1) {
+        const line = lines[0];
+        if (parseNumbers && /\d+[\.\)]/.test(line)) {
+            const parts = line.split(/\s*\d+[\.\)]\s*/).map(n => n.trim()).filter(n => n !== '' && n !== '-');
+            names = parts;
+        } else {
+            names = [line];
         }
-        
-        showNotification(message);
-        alert(message);
-        closeImportModal();
-        
-    } catch (error) {
-        console.error('Error dalam proses import:', error);
-        alert('Terjadi kesalahan saat import: ' + error.message);
     }
+    
+    return names;
 }
 
-// ==================== FUNGSI CETAK YANG DIPERBAIKI ====================
+// ==================== GET STATUS CLASS UNTUK LIST ITEM ====================
+function getListItemStatusClass(item) {
+    const classes = ['list-item'];
+    
+    if (item.selesai) {
+        classes.push('status-selesai');
+        return classes.join(' ');
+    }
+    
+    const pihakHadir = item.pihak.filter(p => p.hadir).length;
+    const totalPihak = item.pihak.length;
+    const allPresent = pihakHadir === totalPihak && totalPihak > 0;
+    
+    // Cek apakah ada penggugat yang hadir
+    const penggugatHadir = item.pihak.some(p => (p.jenis === 'Penggugat' || p.jenis === 'Pemohon') && p.hadir);
+    
+    // Cek apakah ada tergugat yang hadir
+    const tergugatHadir = item.pihak.some(p => (p.jenis === 'Tergugat' || p.jenis === 'Termohon') && p.hadir);
+    
+    if (allPresent) {
+        // Semua pihak hadir = HIJAU
+        classes.push('status-komplit');
+    } else if (penggugatHadir || tergugatHadir) {
+        // Minimal 1 pihak penggugat/tergugat hadir tapi belum semua = KUNING
+        classes.push('status-penggugat-hadir');
+    }
+    
+    if (item.called) {
+        classes.push('status-dipanggil');
+    } else if (item.manualCalled) {
+        classes.push('status-manual-called');
+    }
+    
+    return classes.join(' ');
+}
+
+// ==================== FUNGSI LAINNYA ====================
 function openPrintOptionsModal() {
     const filterDate = document.getElementById('filterTanggal').value;
     const dateObj = new Date(filterDate);
@@ -1591,7 +1473,6 @@ function openPrintOptionsModal() {
     document.getElementById('currentFilterDate').textContent = formattedDate;
     document.getElementById('waFilterDate').textContent = formattedDate;
     
-    // Set default values untuk rentang tanggal
     const today = new Date();
     document.getElementById('printStartDate').valueAsDate = today;
     document.getElementById('printEndDate').valueAsDate = today;
@@ -1649,9 +1530,7 @@ function updatePrintPreview() {
         itemsToPrint = jadwalList.filter(j => {
             return j.tanggal >= startDate && j.tanggal <= endDate && !j.selesai;
         }).sort((a, b) => {
-            if (a.tanggal === b.tanggal) {
-                return a.waktu.localeCompare(b.waktu);
-            }
+            if (a.tanggal === b.tanggal) return a.waktu.localeCompare(b.waktu);
             return a.tanggal.localeCompare(b.tanggal);
         });
         
@@ -1677,12 +1556,9 @@ function updatePrintPreview() {
 function executePrint() {
     const printOption = document.querySelector('input[name="printOption"]:checked').value;
     
-    if (printOption === 'single') {
-        printSinglePerkara();
-    } else if (printOption === 'all') {
-        const filterDate = document.getElementById('filterTanggal').value;
-        printAllPerkara(filterDate);
-    } else if (printOption === 'range') {
+    if (printOption === 'single') printSinglePerkara();
+    else if (printOption === 'all') printAllPerkara(document.getElementById('filterTanggal').value);
+    else if (printOption === 'range') {
         const startDate = document.getElementById('printStartDate').value;
         const endDate = document.getElementById('printEndDate').value;
         printRangePerkara(startDate, endDate);
@@ -1703,11 +1579,9 @@ function printSinglePerkara() {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
     
-    // Update title
     document.getElementById('singlePerkaraTitle').textContent = 
         `Tanggal: ${formattedDate} | Waktu: ${item.waktu} | Ruang: ${item.ruang}`;
     
-    // Build content
     let contentHTML = `
         <div style="margin-bottom: 20px;">
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px;">
@@ -1732,9 +1606,10 @@ function printSinglePerkara() {
                 <thead>
                     <tr>
                         <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: center; width: 5%;">No</th>
-                        <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: left; width: 25%;">Jenis</th>
-                        <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: left; width: 45%;">Nama</th>
+                        <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: left; width: 20%;">Jenis</th>
+                        <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: left; width: 35%;">Nama</th>
                         <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: center; width: 15%;">Hadir</th>
+                        <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: center; width: 15%;">Waktu Hadir</th>
                         <th style="border: 1px solid #333; padding: 8px; background-color: #f0f0f0; text-align: center; width: 10%;">Paraf</th>
                     </tr>
                 </thead>
@@ -1742,6 +1617,7 @@ function printSinglePerkara() {
     
     item.pihak.forEach((p, idx) => {
         const checkboxClass = p.hadir ? 'checkbox-print checked' : 'checkbox-print';
+        const waktuHadirText = p.waktuHadir || '-';
         contentHTML += `
             <tr>
                 <td style="border: 1px solid #333; padding: 8px; text-align: center;">${idx + 1}</td>
@@ -1749,6 +1625,9 @@ function printSinglePerkara() {
                 <td style="border: 1px solid #333; padding: 8px;">${p.nama}</td>
                 <td style="border: 1px solid #333; padding: 8px; text-align: center;">
                     <span class="${checkboxClass}"></span>
+                </td>
+                <td style="border: 1px solid #333; padding: 8px; text-align: center; font-size: 9pt; color: #666;">
+                    ${waktuHadirText}
                 </td>
                 <td style="border: 1px solid #333; padding: 8px; text-align: center;">
                     <div class="ttd-box"></div>
@@ -1768,7 +1647,6 @@ function printSinglePerkara() {
     
     document.getElementById('singlePerkaraContent').innerHTML = contentHTML;
     
-    // Print
     setTimeout(() => {
         const printWindow = window.open('', '_blank');
         const htmlTemplate = `<!DOCTYPE html><html><head>
@@ -1822,9 +1700,10 @@ function printAllPerkara(filterDate) {
         const pihakList = item.pihak.map(p => {
             const checkboxClass = p.hadir ? 'checkbox-print checked' : 'checkbox-print';
             const checkContent = p.hadir ? '✓' : '';
+            const waktuHadir = p.waktuHadir ? `<span style="font-size:7pt;color:#666;">(${p.waktuHadir})</span>` : '';
             return `
                 <div style="margin-bottom:4px; border-bottom:1px dotted #ccc; padding-bottom:2px; display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:8.5pt; line-height:1.2; word-break:break-word;">${p.nama} <strong>(${p.jenis})</strong></span>
+                    <span style="font-size:8.5pt; line-height:1.2; word-break:break-word;">${p.nama} <strong>(${p.jenis})</strong> ${waktuHadir}</span>
                     <span class="${checkboxClass}" style="display:inline-block; width:14px; height:14px; border:1.5px solid #000; text-align:center; line-height:10px; font-size:9px; font-weight:bold; margin-left:8px; flex-shrink:0;">${checkContent}</span>
                 </div>`;
         }).join('');
@@ -1852,9 +1731,7 @@ function printRangePerkara(startDate, endDate) {
     const itemsToPrint = jadwalList.filter(j => {
         return j.tanggal >= startDate && j.tanggal <= endDate && !j.selesai;
     }).sort((a, b) => {
-        if (a.tanggal === b.tanggal) {
-            return a.waktu.localeCompare(b.waktu);
-        }
+        if (a.tanggal === b.tanggal) return a.waktu.localeCompare(b.waktu);
         return a.tanggal.localeCompare(b.tanggal);
     });
 
@@ -1863,7 +1740,6 @@ function printRangePerkara(startDate, endDate) {
         return;
     }
 
-    // Buat tabel untuk rentang tanggal
     let tableHTML = `
         <table class="tabel-presensi-print">
             <thead>
@@ -1881,12 +1757,10 @@ function printRangePerkara(startDate, endDate) {
             <tbody>`;
     
     let currentDate = '';
-    let dateRowCount = 0;
     
     itemsToPrint.forEach((item, idx) => {
         if (item.tanggal !== currentDate) {
             currentDate = item.tanggal;
-            dateRowCount = 0;
             const dateObj = new Date(currentDate);
             const formattedDate = dateObj.toLocaleDateString('id-ID', {
                 weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
@@ -1911,13 +1785,10 @@ function printRangePerkara(startDate, endDate) {
                 <td style="text-align:center; vertical-align:top; padding:6px;">${item.pihak.length}</td>
                 <td style="text-align:center; vertical-align:top; padding:6px;">${hadirCount}</td>
             </tr>`;
-        
-        dateRowCount++;
     });
     
     tableHTML += `</tbody></table>`;
     
-    // Buat window print baru
     const printWindow = window.open('', '_blank');
     const startDateObj = new Date(startDate);
     const endDateObj = new Date(endDate);
@@ -1985,7 +1856,6 @@ function printRangePerkara(startDate, endDate) {
     }, 500);
 }
 
-// ==================== FUNGSI WHATSAPP ====================
 function openWhatsAppModal() {
     const filterDate = document.getElementById('filterTanggal').value;
     const dateObj = new Date(filterDate);
@@ -1995,7 +1865,6 @@ function openWhatsAppModal() {
     
     document.getElementById('waFilterDate').textContent = formattedDate;
     
-    // Isi otomatis jika ada data PP
     if (selectedItemData) {
         const pp = selectedItemData.pihak.find(p => p.jenis === 'Panitera Pengganti (PP)');
         if (pp) {
@@ -2040,7 +1909,8 @@ function updateWAPreview() {
         
         item.pihak.forEach((p, idx) => {
             const status = p.hadir ? '✅' : '❌';
-            previewText += `${idx + 1}. ${p.nama} (${p.jenis}) ${status}\n`;
+            const waktuHadir = p.waktuHadir ? ` (jam ${p.waktuHadir})` : '';
+            previewText += `${idx + 1}. ${p.nama} (${p.jenis}) ${status}${waktuHadir}\n`;
         });
         
         const hadirCount = item.pihak.filter(p => p.hadir).length;
@@ -2084,6 +1954,15 @@ function updateWAPreview() {
             previewText += `   ⏰ ${item.waktu} | 🏛️ ${item.ruang}\n`;
             previewText += `   📋 ${item.agenda}\n`;
             previewText += `   👥 ${hadirCount}/${totalCount} hadir\n`;
+            
+            const pihakHadir = item.pihak.filter(p => p.hadir);
+            if (pihakHadir.length > 0) {
+                previewText += `   ✅ Hadir:\n`;
+                pihakHadir.forEach(p => {
+                    const waktu = p.waktuHadir ? ` jam ${p.waktuHadir}` : '';
+                    previewText += `      • ${p.nama}${waktu}\n`;
+                });
+            }
         });
         
         const percentage = totalPihak > 0 ? Math.round(totalHadir/totalPihak*100) : 0;
@@ -2112,21 +1991,14 @@ function sendWhatsApp() {
         return;
     }
     
-    // Format nomor WhatsApp
     let cleanNumber = nomorPP.replace(/\D/g, '');
-    if (cleanNumber.startsWith('0')) {
-        cleanNumber = '62' + cleanNumber.substring(1);
-    }
-    if (!cleanNumber.startsWith('62')) {
-        cleanNumber = '62' + cleanNumber;
-    }
+    if (cleanNumber.startsWith('0')) cleanNumber = '62' + cleanNumber.substring(1);
+    if (!cleanNumber.startsWith('62')) cleanNumber = '62' + cleanNumber;
     
-    // Ambil teks dari preview
     const message = document.getElementById('waPreview').textContent;
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodedMessage}`;
     
-    // Buka WhatsApp
     const win = window.open(whatsappUrl, '_blank');
     if (!win || win.closed || typeof win.closed === 'undefined') {
         alert('Popup diblokir browser! Silakan izinkan popup.\nAtau kirim manual ke nomor: ' + cleanNumber);
@@ -2136,34 +2008,50 @@ function sendWhatsApp() {
     }
 }
 
-// ==================== FUNGSI RENDER LIST YANG DIPERBAIKI ====================
+// ==================== RENDER LIST DENGAN FILTER KEHADIRAN ====================
 function renderList() {
     const filterDate = document.getElementById('filterTanggal').value;
     const searchKeyword = document.getElementById('searchBox').value.toLowerCase();
     const container = document.getElementById('listJadwal');
     
-    // Filter berdasarkan tanggal dan pencarian
     let filtered = filterDate ? jadwalList.filter(j => j.tanggal === filterDate) : jadwalList;
     
-    // Filter berdasarkan pencarian jika ada keyword
     if (searchKeyword) {
         filtered = filtered.filter(item => {
-            // Cari di nomor perkara
             if (item.nomor.toLowerCase().includes(searchKeyword)) return true;
-            
-            // Cari di ruang sidang
             if (item.ruang.toLowerCase().includes(searchKeyword)) return true;
-            
-            // Cari di agenda
             if (item.agenda.toLowerCase().includes(searchKeyword)) return true;
-            
-            // Cari di nama pihak
             for (const pihak of item.pihak) {
                 if (pihak.nama.toLowerCase().includes(searchKeyword)) return true;
                 if (pihak.jenis.toLowerCase().includes(searchKeyword)) return true;
             }
-            
             return false;
+        });
+    }
+    
+    // Filter berdasarkan submenu
+    if (currentSubMenu === 'kehadiran') {
+        // Filter: Minimal 1 pihak penggugat/tergugat hadir, tapi belum semua hadir, dan belum selesai
+        filtered = filtered.filter(item => {
+            if (item.selesai) return false;
+            
+            const penggugatHadir = item.pihak.some(p => (p.jenis === 'Penggugat' || p.jenis === 'Pemohon') && p.hadir);
+            const tergugatHadir = item.pihak.some(p => (p.jenis === 'Tergugat' || p.jenis === 'Termohon') && p.hadir);
+            const totalHadir = item.pihak.filter(p => p.hadir).length;
+            const totalPihak = item.pihak.length;
+            const allPresent = totalHadir === totalPihak && totalPihak > 0;
+            
+            // Ada pihak penggugat/tergugat yang hadir tapi belum semua hadir
+            return (penggugatHadir || tergugatHadir) && !allPresent;
+        });
+    } else if (currentSubMenu === 'komplit') {
+        // Filter: Semua pihak hadir tapi belum selesai
+        filtered = filtered.filter(item => {
+            if (item.selesai) return false;
+            
+            const totalHadir = item.pihak.filter(p => p.hadir).length;
+            const totalPihak = item.pihak.length;
+            return totalHadir === totalPihak && totalPihak > 0;
         });
     }
     
@@ -2172,7 +2060,13 @@ function renderList() {
     document.getElementById('countBadge').textContent = filtered.length;
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center text-slate-600 py-12 text-sm italic">Tidak ada jadwal</div>`;
+        let emptyMessage = 'Belum ada jadwal';
+        if (currentSubMenu === 'kehadiran') {
+            emptyMessage = 'Tidak ada perkara dengan status kehadiran parsial';
+        } else if (currentSubMenu === 'komplit') {
+            emptyMessage = 'Tidak ada perkara dengan semua pihak hadir';
+        }
+        container.innerHTML = `<div class="text-center text-slate-600 py-12 text-sm italic">${emptyMessage}</div>`;
         return;
     }
 
@@ -2180,21 +2074,25 @@ function renderList() {
         const isSelected = item.id === selectedId;
         const pihakHadir = item.pihak.filter(p => p.hadir).length;
         const allPresent = pihakHadir === item.pihak.length && item.pihak.length > 0;
-
-        let statusClass = '';
+        
+        // Get status class based on conditions
+        const statusClasses = getListItemStatusClass(item).split(' ').filter(c => c !== 'list-item');
+        
         let statusBadge = '';
         if (item.selesai) {
-            statusClass = 'status-selesai bg-slate-800/50';
-            statusBadge = '<span class="text-[10px] text-emerald-400 bg-emerald-900/30 px-2 py-0.5 rounded-full border border-emerald-600/30"><i class="fas fa-check-double"></i> SELESAI</span>';
-        } else if (item.called) {
-            statusClass = 'status-dipanggil bg-blue-900/20';
-            statusBadge = '<span class="text-[10px] text-blue-400 bg-blue-900/20 px-2 py-0.5 rounded-full"><i class="fas fa-check"></i> DIPANGGIL</span>';
+            statusBadge = '<span class="text-[10px] text-red-400 bg-red-900/30 px-2 py-0.5 rounded-full border border-red-600/30"><i class="fas fa-check-double"></i> SELESAI</span>';
         } else if (allPresent) {
-            statusBadge = '<span class="text-[10px] text-yellow-400 bg-yellow-900/20 px-2 py-0.5 rounded-full"><i class="fas fa-hourglass-half"></i> SIAP</span>';
+            statusBadge = '<span class="text-[10px] text-emerald-400 bg-emerald-900/30 px-2 py-0.5 rounded-full border border-emerald-600/30"><i class="fas fa-users"></i> KOMPLIT</span>';
+        } else if (pihakHadir > 0) {
+            statusBadge = '<span class="text-[10px] text-yellow-400 bg-yellow-900/30 px-2 py-0.5 rounded-full border border-yellow-600/30"><i class="fas fa-user-check"></i> KEHADIRAN</span>';
+        } else if (item.called) {
+            statusBadge = '<span class="text-[10px] text-blue-400 bg-blue-900/20 px-2 py-0.5 rounded-full"><i class="fas fa-check"></i> DIPANGGIL</span>';
+        } else if (item.manualCalled) {
+            statusBadge = '<span class="text-[10px] text-amber-400 bg-amber-900/20 px-2 py-0.5 rounded-full"><i class="fas fa-bullhorn"></i> PANGGIL MANUAL</span>';
         }
 
         return `
-            <div onclick="selectJadwal(${item.id})" class="list-item cursor-pointer p-4 rounded-xl border mb-3 ${isSelected ? 'active border-yellow-600/50 bg-slate-800/80' : 'border-slate-800 bg-slate-900/30'} ${statusClass} animate-slide-in">
+            <div onclick="selectJadwal(${item.id})" class="list-item cursor-pointer p-4 rounded-xl border mb-3 ${isSelected ? 'active border-yellow-600/50 bg-slate-800/80' : 'border-slate-800 bg-slate-900/30'} ${statusClasses.join(' ')} animate-slide-in">
                 <div class="flex justify-between items-start mb-2">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs font-mono font-bold text-yellow-600 bg-yellow-600/10 px-2 py-1 rounded">${item.waktu}</span>
@@ -2219,14 +2117,11 @@ function renderList() {
                 <div class="text-xs text-slate-400 truncate mb-2">${item.agenda}</div>
                 <div class="flex justify-between items-center pt-2 border-t border-slate-700/50">
                     <span class="text-[10px] text-slate-500">${item.pihak.length} Pihak</span>
-                    <span class="text-[10px] ${allPresent ? 'text-green-400 font-bold' : 'text-slate-400'}">${pihakHadir}/${item.pihak.length} Hadir</span>
+                    <span class="text-[10px] ${allPresent ? 'text-emerald-400 font-bold' : pihakHadir > 0 ? 'text-yellow-400 font-bold' : 'text-slate-400'}">${pihakHadir}/${item.pihak.length} Hadir</span>
                 </div>
             </div>`;
     }).join('');
 }
-
-// ==================== FUNGSI LAIN YANG DIPERBAIKI ====================
-// (Fungsi-fungsi lain tetap sama seperti sebelumnya, hanya dengan penyesuaian kecil)
 
 function resetTemplateDefault() {
     document.getElementById('inputTemplateTTS').value = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pukul {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
@@ -2316,27 +2211,63 @@ function simpanJadwal() {
         alert('Tanggal Sidang wajib diisi!');
         return;
     }
+    if (!waktu || waktu === ':') {
+        alert('Waktu Sidang wajib diisi!');
+        return;
+    }
+    if (!waktuPanggilan || waktuPanggilan === ':') {
+        alert('Waktu Panggilan wajib diisi!');
+        return;
+    }
+    if (!nomor || nomor === '-') {
+        alert('Nomor Perkara wajib diisi!');
+        return;
+    }
+
+    if (!validateWaktuPanggilan()) {
+        alert('Waktu panggilan sudah lewat! Silakan pilih waktu yang valid.');
+        return;
+    }
 
     const pihak = [];
     document.querySelectorAll('.pihak-row').forEach(row => {
         const jenis = row.querySelector('.jenisPihak').value;
         const nama = row.querySelector('.namaPihak').value;
         const noHp = row.querySelector('.noHpPihak').value || '';
-        if (nama.trim()) pihak.push({jenis, nama, noHp, hadir: false});
+        
+        if (nama.trim()) {
+            let finalNoHp = noHp;
+            if (jenis === 'Panitera Pengganti (PP)' && !noHp) {
+                const savedNoHp = getPPPhone(nama);
+                if (savedNoHp) {
+                    finalNoHp = savedNoHp;
+                }
+            }
+            
+            if (jenis === 'Panitera Pengganti (PP)' && finalNoHp) {
+                savePPPhone(nama, finalNoHp);
+            }
+            
+            pihak.push({jenis, nama, noHp: finalNoHp, hadir: false, waktuHadir: null});
+        }
     });
 
     const data = {
         id: editingId || Date.now(),
         tanggal, waktu, waktuPanggilan,
         nomor: nomor || '-', ruang, agenda: agenda || '-', template, pihak,
-        called: false, selesai: false, allPresentMarked: false,
+        called: false, manualCalled: false, selesai: false, allPresentMarked: false,
         updatedAt: new Date().toISOString(),
         createdAt: editingId ? (jadwalList.find(j => j.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
     };
 
     if (editingId) {
         const index = jadwalList.findIndex(j => j.id === editingId);
-        if (index !== -1) jadwalList[index] = data;
+        if (index !== -1) {
+            data.called = jadwalList[index].called;
+            data.manualCalled = jadwalList[index].manualCalled;
+            jadwalList[index] = data;
+        }
         cancelEdit();
         showNotification('Jadwal berhasil diupdate!');
     } else {
@@ -2397,6 +2328,7 @@ function resetForm() {
     document.getElementById('inputAgenda').value = '';
     resetTemplateDefault();
     document.getElementById('pihakContainer').innerHTML = `<div class="pihak-row flex gap-2 animate-slide-in"><select class="input-elegant w-2/5 px-3 py-2 rounded-lg text-xs jenisPihak">${getPihakOptions('Penggugat')}</select><input type="text" class="input-elegant flex-1 px-3 py-2 rounded-lg text-sm namaPihak" placeholder="Nama..."><input type="tel" class="input-elegant w-24 px-3 py-2 rounded-lg text-xs noHpPihak" placeholder="No. HP" oninput="formatNoHpInput(this)"><button onclick="hapusPihak(this)" class="text-slate-600 hover:text-red-400 px-2 transition-colors"><i class="fas fa-times"></i></button></div>`;
+    document.getElementById('waktuError').classList.add('hidden');
 }
 
 function deleteJadwal(id, event) {
@@ -2429,10 +2361,26 @@ function toggleSelesai(id, event) {
 function toggleHadir(jadwalId, pihakIndex) {
     const item = jadwalList.find(j => j.id === jadwalId);
     if (!item) return;
-    item.pihak[pihakIndex].hadir = !item.pihak[pihakIndex].hadir;
+    
+    if (item.pihak[pihakIndex].hadir) {
+        showNotification('Pihak sudah hadir dan tidak bisa diubah!');
+        return;
+    }
+    
+    const newHadirStatus = !item.pihak[pihakIndex].hadir;
+    item.pihak[pihakIndex].hadir = newHadirStatus;
+    
+    if (newHadirStatus) {
+        item.pihak[pihakIndex].waktuHadir = getCurrentTimestamp();
+        showNotification(`${item.pihak[pihakIndex].nama} hadir pada pukul ${item.pihak[pihakIndex].waktuHadir}`);
+    } else {
+        item.pihak[pihakIndex].waktuHadir = null;
+    }
+    
     saveDB();
     renderPresensiPanel(item);
     renderList();
+    
     if (item.pihak.every(p => p.hadir) && !item.called) {
         item.allPresentMarked = true;
         saveDB();
@@ -2443,6 +2391,11 @@ function toggleHadir(jadwalId, pihakIndex) {
             showNotification(`Semua pihak hadir. Menunggu waktu panggilan ${item.waktuPanggilan}...`);
         }
     }
+}
+
+function getCurrentTimestamp() {
+    const now = new Date();
+    return now.toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDateLocal(date) {
@@ -2493,6 +2446,13 @@ function manualCallSynchronized() {
         return;
     }
 
+    if (selectedItemData) {
+        selectedItemData.manualCalled = true;
+        saveDB();
+        renderList();
+        if (selectedId === selectedItemData.id) renderPresensiPanel(selectedItemData);
+    }
+
     const btn = document.getElementById('btnManualCall');
     const originalHTML = btn.innerHTML;
     btn.classList.add('calling-active');
@@ -2519,7 +2479,12 @@ function testPreviewTTS() {
 
 function kirimWAIndividual(noHp, nama) {
     if (!noHp || noHp.trim() === '') {
-        alert('Nomor HP tidak tersedia untuk ' + nama);
+        if (selectedItemData) {
+            const pihakIndex = selectedItemData.pihak.findIndex(p => p.nama === nama);
+            if (pihakIndex !== -1) {
+                openInputNoHpModal(selectedItemData.id, pihakIndex);
+            }
+        }
         return;
     }
     const cleanNumber = formatNomorWA(noHp);
@@ -2579,6 +2544,9 @@ function selectJadwal(id) {
     } else if (selectedItemData.called) {
         statusEl.textContent = 'Sudah Dipanggil - Bisa Dipanggil Ulang';
         statusEl.className = 'text-blue-400';
+    } else if (selectedItemData.manualCalled) {
+        statusEl.textContent = 'Panggilan Manual Aktif';
+        statusEl.className = 'text-amber-400';
     } else {
         statusEl.textContent = 'Siap memanggil';
         statusEl.className = 'text-yellow-500';
@@ -2604,11 +2572,13 @@ function renderPresensiPanel(item) {
     if (item.selesai) {
         statusInfo = '<div class="text-center text-xs text-emerald-500 bg-emerald-900/20 py-2 rounded border border-emerald-600/30 mb-3"><i class="fas fa-check-double"></i> SIDANG SELESAI</div>';
     } else if (item.called) {
-        statusInfo = '<div class="text-center text-xs text-blue-400 bg-blue-900/20 py-2 rounded border border-blue-700/30 mb-3"><i class="fas fa-check-circle"></i> Sudah dipanggil</div>';
+        statusInfo = '<div class="text-center text-xs text-blue-400 bg-blue-900/20 py-2 rounded border border-blue-700/30 mb-3"><i class="fas fa-check-circle"></i> Sudah dipanggil otomatis</div>';
+    } else if (item.manualCalled) {
+        statusInfo = '<div class="text-center text-xs text-amber-400 bg-amber-900/20 py-2 rounded border border-amber-700/30 mb-3"><i class="fas fa-bullhorn"></i> Sudah dipanggil manual</div>';
     } else if (allPresent) {
-        statusInfo = `<div class="text-center text-xs text-yellow-400 bg-yellow-900/20 py-2 rounded border border-yellow-700/30 mb-3"><i class="fas fa-hourglass-start"></i> Siap auto-call ${item.waktuPanggilan}</div>`;
+        statusInfo = `<div class="text-center text-xs text-emerald-400 bg-emerald-900/20 py-2 rounded border border-emerald-700/30 mb-3"><i class="fas fa-users"></i> Semua Pihak Hadir - Siap ${item.waktuPanggilan}</div>`;
     } else {
-        statusInfo = '<div class="text-center text-xs text-slate-500 italic mb-3">Centang hadir atau klik WA</div>';
+        statusInfo = '<div class="text-center text-xs text-slate-500 italic mb-3">Centang hadir untuk mencatat waktu kehadiran</div>';
     }
 
     container.innerHTML = `
@@ -2620,41 +2590,64 @@ function renderPresensiPanel(item) {
                         <p class="text-xs text-yellow-600">Sidang: ${item.waktu}</p>
                         <p class="text-xs text-yellow-500 mt-1">Panggilan: ${item.waktuPanggilan || '-'}</p>
                     </div>
-                    <div class="text-right">${allPresent ? '<span class="text-xs bg-green-600/20 text-green-400 px-2 py-1 rounded">Lengkap</span>' : '<span class="text-xs bg-yellow-600/20 text-yellow-400 px-2 py-1 rounded">Proses</span>'}</div>
+                    <div class="text-right">${allPresent ? '<span class="text-xs bg-emerald-600/20 text-emerald-400 px-2 py-1 rounded">Lengkap</span>' : '<span class="text-xs bg-yellow-600/20 text-yellow-400 px-2 py-1 rounded">Proses</span>'}</div>
                 </div>
                 ${statusInfo}
             </div>
             <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-3 scrollbar-thin">
                 ${item.pihak.map((p, idx) => {
-                    const waButton = p.noHp ? `<button onclick="event.stopPropagation(); kirimWAIndividual('${p.noHp}', '${p.nama}')" class="wa-btn px-3 py-1.5 rounded text-[11px] font-bold flex items-center gap-1 shadow-lg ml-2" title="Kirim WhatsApp"><i class="fab fa-whatsapp"></i><span>WA</span></button>` : '';
+                    const isLocked = p.hadir;
+                    
+                    const waButton = `<button onclick="event.stopPropagation(); kirimWAIndividual('${p.noHp || ''}', '${p.nama}')" 
+                        class="wa-btn wa-btn-active px-3 py-1.5 rounded text-[11px] font-bold flex items-center gap-1 shadow-lg ml-2" 
+                        title="${p.noHp ? 'Kirim WhatsApp' : 'Input Nomor HP'}">
+                        <i class="fab fa-whatsapp"></i>
+                        <span>${p.noHp ? 'WA' : 'Input HP'}</span>
+                    </button>`;
+                    
+                    const timestampBadge = p.hadir && p.waktuHadir 
+                        ? `<span class="timestamp-badge ml-2"><i class="fas fa-clock text-[8px]"></i> ${p.waktuHadir}</span>` 
+                        : '';
+                    const lockedIcon = isLocked ? '<i class="fas fa-lock text-emerald-500 flex-shrink-0 mt-1" title="Sudah hadir - Terkunci"></i>' : '<i class="fas fa-circle text-slate-700 flex-shrink-0 mt-1"></i>';
+                    
                     return `
-                        <div class="flex items-start gap-3 p-3 rounded-lg border ${p.hadir ? 'bg-green-900/10 border-green-600/30' : 'bg-slate-800/30 border-slate-800'} min-w-0">
-                            <input type="checkbox" class="w-5 h-5 accent-yellow-600 flex-shrink-0 mt-0.5" ${p.hadir ? 'checked' : ''} onchange="toggleHadir(${item.id}, ${idx})" ${item.called || item.selesai ? 'disabled' : ''}>
+                        <div class="flex items-start gap-3 p-3 rounded-lg border ${p.hadir ? 'bg-emerald-900/10 border-emerald-600/30 just-checked' : 'bg-slate-800/30 border-slate-800'} min-w-0">
+                            <input type="checkbox" class="w-5 h-5 accent-yellow-600 flex-shrink-0 mt-0.5 ${isLocked ? 'cursor-not-allowed' : ''}" ${p.hadir ? 'checked' : ''} onchange="toggleHadir(${item.id}, ${idx})" ${item.called || item.selesai || isLocked ? 'disabled' : ''}>
                             <div class="flex-1 min-w-0 overflow-hidden">
-                                <div class="text-sm text-white font-medium whitespace-normal break-words leading-snug" title="${p.nama}">${p.nama}</div>
+                                <div class="text-sm text-white font-medium whitespace-normal break-words leading-snug flex items-center flex-wrap" title="${p.nama}">
+                                    ${p.nama}
+                                    ${timestampBadge}
+                                </div>
                                 <div class="text-[10px] text-slate-400 flex flex-wrap items-center gap-1 mt-1">
                                     <span class="bg-slate-700 px-1.5 py-0.5 rounded text-slate-300">${p.jenis}</span>
                                     ${p.noHp ? `<span class="text-green-400 whitespace-nowrap"><i class="fas fa-phone text-[9px] mr-1"></i>${p.noHp}</span>` : '<span class="text-red-400 text-[9px]"><i class="fas fa-exclamation-circle mr-1"></i>No HP</span>'}
                                 </div>
                             </div>
                             ${waButton}
-                            ${p.hadir ? '<i class="fas fa-check-circle text-green-500 flex-shrink-0 mt-1"></i>' : '<i class="fas fa-circle text-slate-700 flex-shrink-0 mt-1"></i>'}
+                            ${lockedIcon}
                         </div>`;
                 }).join('')}
             </div>
             <div class="p-3 border-t border-slate-800 bg-slate-950/30">
                 <div class="flex justify-between items-center text-xs">
                     <span class="text-slate-400">Total: <strong class="text-white">${item.pihak.length}</strong></span>
-                    <span class="text-slate-400">Hadir: <strong class="${allPresent ? 'text-green-400' : 'text-yellow-400'}">${item.pihak.filter(p => p.hadir).length}</strong></span>
+                    <span class="text-slate-400">Hadir: <strong class="${allPresent ? 'text-emerald-400' : 'text-yellow-400'}">${item.pihak.filter(p => p.hadir).length}</strong></span>
                 </div>
-                ${item.pihak.some(p => p.noHp) ? '<div class="mt-2 text-[10px] text-green-400 text-center"><i class="fas fa-info-circle"></i> Klik tombol hijau WA</div>' : ''}
+                ${item.pihak.some(p => p.noHp) ? '<div class="mt-2 text-[10px] text-green-400 text-center"><i class="fas fa-info-circle"></i> Klik tombol hijau WA untuk mengirim notifikasi</div>' : ''}
             </div>
         </div>`;
+    
+    setTimeout(() => {
+        const elements = container.querySelectorAll('.just-checked');
+        elements.forEach(el => el.classList.remove('just-checked'));
+    }, 600);
 }
 
 function resetFilter() {
     document.getElementById('filterTanggal').valueAsDate = new Date();
     document.getElementById('searchBox').value = '';
+    currentSubMenu = 'all';
+    showSubMenu('all');
     renderList();
 }
 
@@ -2715,13 +2708,22 @@ function generateLaporan() {
                             ${items.sort((a, b) => a.tanggal.localeCompare(b.tanggal)).map(item => {
                                 let statusClass, statusText;
                                 if (item.selesai) {
-                                    statusClass = 'bg-emerald-900/30 text-emerald-400';
+                                    statusClass = 'bg-red-900/30 text-red-400';
                                     statusText = 'Selesai';
+                                } else if (item.pihak.every(p => p.hadir)) {
+                                    statusClass = 'bg-emerald-900/30 text-emerald-400';
+                                    statusText = 'Komplit';
+                                } else if (item.pihak.some(p => p.hadir)) {
+                                    statusClass = 'bg-yellow-900/30 text-yellow-400';
+                                    statusText = 'Kehadiran';
                                 } else if (item.called) {
                                     statusClass = 'bg-blue-900/30 text-blue-400';
                                     statusText = 'Dipanggil';
+                                } else if (item.manualCalled) {
+                                    statusClass = 'bg-amber-900/30 text-amber-400';
+                                    statusText = 'Panggil Manual';
                                 } else {
-                                    statusClass = 'bg-yellow-900/30 text-yellow-400';
+                                    statusClass = 'bg-slate-700 text-slate-400';
                                     statusText = 'Pending';
                                 }
                                 return `
@@ -2777,8 +2779,11 @@ function printLaporanBulanan() {
     table.data-table th {background-color: #e0e0e0; font-weight: bold; text-align: center;}
     table.data-table td {background-color: #fff;}
     .status-badge {padding: 2px 8px; border-radius: 12px; font-size: 8pt; font-weight: bold;}
-    .status-selesai {background-color: #d4edda; color: #155724;}
+    .status-selesai {background-color: #fecaca; color: #991b1b;}
+    .status-komplit {background-color: #d4edda; color: #155724;}
+    .status-kehadiran {background-color: #fef3c7; color: #92400e;}
     .status-dipanggil {background-color: #dbeafe; color: #1e40af;}
+    .status-manual {background-color: #fef3c7; color: #92400e;}
     .status-pending {background-color: #fff3cd; color: #92400e;}
     .footer {margin-top: 30px; text-align: right; font-size: 10pt; border-top: 1px solid #ccc; padding-top: 10px;}
     </style>
@@ -2840,7 +2845,10 @@ function printLaporanBulanan() {
                                 const statusText = cells[6].textContent.trim();
                                 let statusClass = 'status-pending';
                                 if (statusText === 'Selesai') statusClass = 'status-selesai';
+                                else if (statusText === 'Komplit') statusClass = 'status-komplit';
+                                else if (statusText === 'Kehadiran') statusClass = 'status-kehadiran';
                                 else if (statusText === 'Dipanggil') statusClass = 'status-dipanggil';
+                                else if (statusText === 'Panggil Manual') statusClass = 'status-manual';
                                 return `
                                     <tr>
                                         <td>${cells[0].textContent}</td>
@@ -2868,10 +2876,9 @@ function printLaporanBulanan() {
 }
 
 function saveDB() {
-    localStorage.setItem('sipanggil_jaksel_db_v9', JSON.stringify(jadwalList));
+    localStorage.setItem('sipanggil_jaksel_db_v10', JSON.stringify(jadwalList));
 }
 
-// Fungsi tambahan
 function checkSippConnection() {
     if (sippToken) {
         document.getElementById('apiStatus').innerHTML = `
@@ -2893,9 +2900,6 @@ function undoImport(index) {
         showNotification('Import dibatalkan');
     }
 }
-
-// ==================== FUNGSI IMPORT YANG SAMA ====================
-// (Fungsi import yang tidak diubah tetap sama seperti sebelumnya)
 
 function openImportModal() {
     document.getElementById('importModal').classList.remove('hidden');
@@ -2919,7 +2923,6 @@ function switchImportTab(tab) {
     document.getElementById('tab-' + tab).classList.add('text-yellow-600', 'border-b-2', 'border-yellow-600', 'bg-slate-800/50');
 }
 
-// Drag and Drop handlers
 const dropZone = document.getElementById('dropZone');
 
 dropZone.addEventListener('dragover', (e) => {
@@ -2935,16 +2938,12 @@ dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropZone.classList.remove('dragover');
     const files = e.dataTransfer.files;
-    if (files.length > 0) {
-        processFile(files[0]);
-    }
+    if (files.length > 0) processFile(files[0]);
 });
 
 function handleExcelUpload(event) {
     const file = event.target.files[0];
-    if (file) {
-        processFile(file);
-    }
+    if (file) processFile(file);
 }
 
 function processFile(file) {
@@ -2962,11 +2961,8 @@ function processFile(file) {
 
     currentFileType = fileExtension;
 
-    if (fileExtension === 'csv') {
-        parseCSV(file);
-    } else {
-        parseExcel(file);
-    }
+    if (fileExtension === 'csv') parseCSV(file);
+    else parseExcel(file);
 }
 
 function parseCSV(file) {
@@ -3004,9 +3000,7 @@ function parseExcel(file) {
                     `Pilih sheet yang akan diimport:\n${workbook.SheetNames.join('\n')}`,
                     workbook.SheetNames[0]
                 ) || workbook.SheetNames[0];
-            } else {
-                sheetName = workbook.SheetNames[0];
-            }
+            } else sheetName = workbook.SheetNames[0];
             
             const worksheet = workbook.Sheets[sheetName];
             
@@ -3018,20 +3012,15 @@ function parseExcel(file) {
             
             if (jsonData.length > 1) {
                 let headerRow = 0;
-                if (jsonData[0].some(cell => typeof cell === 'string' && cell.toLowerCase().includes('no'))) {
-                    headerRow = 0;
-                } else if (jsonData.length > 1 && jsonData[1].some(cell => typeof cell === 'string' && cell.toLowerCase().includes('no'))) {
-                    headerRow = 1;
-                }
+                if (jsonData[0].some(cell => typeof cell === 'string' && cell.toLowerCase().includes('no'))) headerRow = 0;
+                else if (jsonData.length > 1 && jsonData[1].some(cell => typeof cell === 'string' && cell.toLowerCase().includes('no'))) headerRow = 1;
                 
                 const headers = jsonData[headerRow].map(h => String(h || '').trim());
                 const rows = jsonData.slice(headerRow + 1)
                     .filter(row => row.some(cell => cell !== '' && cell != null))
                     .map(row => {
                         const obj = {};
-                        headers.forEach((header, index) => {
-                            obj[header] = row[index] || '';
-                        });
+                        headers.forEach((header, index) => obj[header] = row[index] || '');
                         return obj;
                     });
                 
@@ -3045,12 +3034,8 @@ function parseExcel(file) {
                     
                     renderMappingTable();
                     showNotification(`File Excel berhasil dibaca: ${rows.length} data sidang`);
-                } else {
-                    alert('File Excel tidak mengandung data yang valid!');
-                }
-            } else {
-                alert('File Excel kosong atau format tidak sesuai!');
-            }
+                } else alert('File Excel tidak mengandung data yang valid!');
+            } else alert('File Excel kosong atau format tidak sesuai!');
         } catch (error) {
             console.error('Excel parsing error:', error);
             alert('Error membaca file Excel: ' + error.message);
@@ -3115,29 +3100,17 @@ function suggestMappings(headers) {
     headers.forEach((header, idx) => {
         const lower = headerLower[idx];
         
-        if (lower.includes('tanggal') || lower.includes('tgl') || lower.includes('date')) {
-            suggestions[header] = 'tanggal';
-        } else if (lower.includes('waktu') || lower.includes('jam') || lower.includes('time') || lower.includes('pukul')) {
-            suggestions[header] = 'waktu';
-        } else if (lower.includes('nomor') || lower.includes('no') || lower.includes('perkara') || lower.includes('case')) {
-            suggestions[header] = 'nomor';
-        } else if (lower.includes('ruang') || lower.includes('lokasi') || lower.includes('room') || lower.includes('loket')) {
-            suggestions[header] = 'ruang';
-        } else if (lower.includes('agenda') || lower.includes('kegiatan') || lower.includes('activity')) {
-            suggestions[header] = 'agenda';
-        } else if (lower.includes('penggugat') || lower.includes('penggugat')) {
-            suggestions[header] = 'penggugat';
-        } else if (lower.includes('tergugat') || lower.includes('tergugat')) {
-            suggestions[header] = 'tergugat';
-        } else if (lower.includes('pemohon') && allowedImportFields.includes('pemohon')) {
-            suggestions[header] = 'pemohon';
-        } else if (lower.includes('termohon') && allowedImportFields.includes('termohon')) {
-            suggestions[header] = 'termohon';
-        } else if (lower.includes('hakim') || lower.includes('majelis')) {
-            suggestions[header] = 'hakim';
-        } else if (lower.includes('pp') || lower.includes('panitera')) {
-            suggestions[header] = 'pp';
-        }
+        if (lower.includes('tanggal') || lower.includes('tgl') || lower.includes('date')) suggestions[header] = 'tanggal';
+        else if (lower.includes('waktu') || lower.includes('jam') || lower.includes('time') || lower.includes('pukul')) suggestions[header] = 'waktu';
+        else if (lower.includes('nomor') || lower.includes('no') || lower.includes('perkara') || lower.includes('case')) suggestions[header] = 'nomor';
+        else if (lower.includes('ruang') || lower.includes('lokasi') || lower.includes('room') || lower.includes('loket')) suggestions[header] = 'ruang';
+        else if (lower.includes('agenda') || lower.includes('kegiatan') || lower.includes('activity')) suggestions[header] = 'agenda';
+        else if (lower.includes('penggugat')) suggestions[header] = 'penggugat';
+        else if (lower.includes('tergugat')) suggestions[header] = 'tergugat';
+        else if (lower.includes('pemohon') && allowedImportFields.includes('pemohon')) suggestions[header] = 'pemohon';
+        else if (lower.includes('termohon') && allowedImportFields.includes('termohon')) suggestions[header] = 'termohon';
+        else if (lower.includes('hakim') || lower.includes('majelis')) suggestions[header] = 'hakim';
+        else if (lower.includes('pp') || lower.includes('panitera')) suggestions[header] = 'pp';
     });
 
     return suggestions;
@@ -3172,9 +3145,7 @@ function renderPreviewTable() {
     if (!currentFileData || currentFileData.length === 0) return;
 
     let html = '<thead class="bg-slate-800 text-slate-400"><tr>';
-    currentFileHeaders.forEach(header => {
-        html += `<th class="px-3 py-2 text-left">${header}</th>`;
-    });
+    currentFileHeaders.forEach(header => html += `<th class="px-3 py-2 text-left">${header}</th>`);
     html += '</tr></thead><tbody class="divide-y divide-slate-800">';
 
     currentFileData.slice(0, 5).forEach(row => {
@@ -3198,9 +3169,7 @@ function autoDetectMapping() {
 
     selects.forEach(select => {
         const header = select.getAttribute('data-header');
-        if (suggestions[header]) {
-            select.value = suggestions[header];
-        }
+        if (suggestions[header]) select.value = suggestions[header];
     });
 
     showNotification('Auto-detect mapping selesai!');
@@ -3214,9 +3183,7 @@ function saveMappingTemplate() {
     document.querySelectorAll('.mapping-select').forEach(select => {
         const header = select.getAttribute('data-header');
         const value = select.value;
-        if (value) {
-            mapping[header] = value;
-        }
+        if (value) mapping[header] = value;
     });
 
     savedMappings[templateName] = mapping;
@@ -3228,9 +3195,7 @@ function saveMappingTemplate() {
 function loadSavedTemplates() {
     const select = document.getElementById('savedTemplates');
     select.innerHTML = '<option value="">Pilih Template...</option>';
-    for (const name of Object.keys(savedMappings)) {
-        select.innerHTML += `<option value="${name}">${name}</option>`;
-    }
+    for (const name of Object.keys(savedMappings)) select.innerHTML += `<option value="${name}">${name}</option>`;
 }
 
 function loadMappingTemplate() {
@@ -3240,12 +3205,367 @@ function loadMappingTemplate() {
     const mapping = savedMappings[templateName];
     document.querySelectorAll('.mapping-select').forEach(select => {
         const header = select.getAttribute('data-header');
-        if (mapping[header]) {
-            select.value = mapping[header];
-        }
+        if (mapping[header]) select.value = mapping[header];
     });
 
     showNotification('Template "' + templateName + '" diterapkan!');
+}
+
+// ==================== PROCESS IMPORT ====================
+function processImport() {
+    try {
+        console.log('Memulai proses import...');
+        
+        if (!currentFileData || currentFileData.length === 0) {
+            alert('Tidak ada data untuk diimport!');
+            return;
+        }
+
+        const mapping = {};
+        document.querySelectorAll('.mapping-select').forEach(select => {
+            const header = select.getAttribute('data-header');
+            const value = select.value;
+            
+            const checkbox = Array.from(document.querySelectorAll('.import-checkbox')).find(cb => {
+                return cb.getAttribute('data-header') === header;
+            });
+            
+            const isChecked = checkbox ? checkbox.checked : true;
+            
+            if (value && allowedImportFields.includes(value) && isChecked) {
+                mapping[value] = header;
+            }
+        });
+
+        console.log('Mapping config:', mapping);
+
+        const defaultTanggal = document.getElementById('defaultTanggal').value;
+        const waktuOffset = parseInt(document.getElementById('waktuOffset').value) || -15;
+        const skipExisting = document.getElementById('skipExisting').checked;
+        const generateTemplate = document.getElementById('generateTemplate').checked;
+        const parseMultiplePihakFlag = document.getElementById('parseMultiplePihak').checked;
+
+        let importedCount = 0;
+        let updatedCount = 0;
+        let skippedCount = 0;
+        let errorCount = 0;
+
+        currentFileData.forEach((row, index) => {
+            try {
+                let tanggal = defaultTanggal;
+                if (mapping['tanggal']) {
+                    let tanggalValue = row[mapping['tanggal']];
+                    if (typeof tanggalValue === 'number') {
+                        const excelEpoch = new Date(1899, 11, 30);
+                        tanggal = new Date(excelEpoch.getTime() + tanggalValue * 86400000);
+                        tanggal = tanggal.toISOString().split('T')[0];
+                    } else if (typeof tanggalValue === 'string') {
+                        const parts = tanggalValue.split(/[/\-\.]/);
+                        if (parts.length === 3) {
+                            const day = parts[0].padStart(2, '0');
+                            const month = parts[1].padStart(2, '0');
+                            const year = parts[2].length === 2 ? '20' + parts[2] : parts[2];
+                            tanggal = `${year}-${month}-${day}`;
+                        } else {
+                            const dateObj = new Date(tanggalValue);
+                            if (!isNaN(dateObj.getTime())) {
+                                tanggal = dateObj.toISOString().split('T')[0];
+                            }
+                        }
+                    }
+                }
+
+                let waktu = '10:00';
+                if (mapping['waktu']) {
+                    let waktuValue = row[mapping['waktu']];
+                    if (typeof waktuValue === 'number') {
+                        const hours = Math.floor(waktuValue * 24);
+                        const minutes = Math.round((waktuValue * 24 - hours) * 60);
+                        waktu = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+                    } else if (typeof waktuValue === 'string') {
+                        waktuValue = waktuValue.replace(/\./g, ':').trim();
+                        const match = waktuValue.match(/(\d{1,2})[:.](\d{1,2})/);
+                        if (match) {
+                            const hours = match[1].padStart(2, '0');
+                            const minutes = match[2].padStart(2, '0');
+                            waktu = `${hours}:${minutes}`;
+                        }
+                    }
+                }
+
+                let nomor = `TANPA_NOMOR_${Date.now()}_${index}`;
+                if (mapping['nomor']) {
+                    const nomorValue = String(row[mapping['nomor']] || '').trim();
+                    if (nomorValue) {
+                        nomor = nomorValue;
+                    }
+                }
+
+                const existingIndex = jadwalList.findIndex(j => j.nomor === nomor);
+                if (skipExisting && existingIndex !== -1) {
+                    console.log(`Baris ${index + 1}: Nomor perkara ${nomor} sudah ada, dilewati`);
+                    skippedCount++;
+                    return;
+                }
+
+                if (existingIndex !== -1) {
+                    const existingItem = jadwalList[existingIndex];
+                    
+                    if (mapping['tanggal']) existingItem.tanggal = tanggal;
+                    if (mapping['waktu']) existingItem.waktu = waktu;
+                    if (mapping['ruang']) existingItem.ruang = row[mapping['ruang']] || 'Ruang Sidang Utama';
+                    if (mapping['agenda']) existingItem.agenda = row[mapping['agenda']] || '-';
+                    
+                    const newPihak = [];
+                    if (mapping['penggugat']) {
+                        const penggugatList = parseMultiplePihakFlag ? 
+                            parseMultiplePihak(String(row[mapping['penggugat']]), true, 'penggugat') : 
+                            [String(row[mapping['penggugat']])];
+                        penggugatList.forEach(nama => {
+                            if (nama && nama.trim() && nama.trim() !== '-') {
+                                newPihak.push({ 
+                                    jenis: 'Penggugat', 
+                                    nama: nama.trim(), 
+                                    noHp: '', 
+                                    hadir: false,
+                                    waktuHadir: null
+                                });
+                            }
+                        });
+                    }
+                    
+                    if (mapping['tergugat']) {
+                        const tergugatList = parseMultiplePihakFlag ? 
+                            parseMultiplePihak(String(row[mapping['tergugat']]), true, 'tergugat') : 
+                            [String(row[mapping['tergugat']])];
+                        tergugatList.forEach(nama => {
+                            if (nama && nama.trim() && nama.trim() !== '-') {
+                                newPihak.push({ 
+                                    jenis: 'Tergugat', 
+                                    nama: nama.trim(), 
+                                    noHp: '', 
+                                    hadir: false,
+                                    waktuHadir: null
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Parsing majelis hakim dengan gelar - urutan: Ketua, Anggota 1, Anggota 2
+                    if (mapping['hakim']) {
+                        const hakimList = parseMultiplePihakFlag ? 
+                            parseMultiplePihak(String(row[mapping['hakim']]), true, 'hakim') : 
+                            [String(row[mapping['hakim']])];
+                        
+                        hakimList.forEach((nama, idx) => {
+                            if (nama && nama.trim() && nama.trim() !== '-') {
+                                const jenis = idx === 0 ? 'Hakim Ketua' : `Hakim Anggota ${idx}`;
+                                newPihak.push({ 
+                                    jenis, 
+                                    nama: nama.trim(), 
+                                    noHp: '', 
+                                    hadir: false,
+                                    waktuHadir: null
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Panitera Pengganti - cek database nomor HP
+                    if (mapping['pp']) {
+                        const ppList = parseMultiplePihak(String(row[mapping['pp']]), false, 'pp');
+                        ppList.forEach(nama => {
+                            if (nama && nama.trim() && nama.trim() !== '-') {
+                                const existingNoHp = getPPPhone(nama);
+                                
+                                newPihak.push({ 
+                                    jenis: 'Panitera Pengganti (PP)', 
+                                    nama: nama.trim(), 
+                                    noHp: existingNoHp || '',
+                                    hadir: false,
+                                    waktuHadir: null
+                                });
+                            }
+                        });
+                    }
+                    
+                    if (newPihak.length > 0) {
+                        const existingPihakNames = existingItem.pihak.map(p => p.nama.toLowerCase());
+                        newPihak.forEach(p => {
+                            if (!existingPihakNames.includes(p.nama.toLowerCase())) {
+                                existingItem.pihak.push(p);
+                            }
+                        });
+                    }
+                    
+                    existingItem.updatedAt = new Date().toISOString();
+                    updatedCount++;
+                    console.log(`Baris ${index + 1}: Berhasil update ${nomor}`);
+                    return;
+                }
+
+                let ruang = 'Ruang Sidang Utama';
+                if (mapping['ruang']) {
+                    const ruangValue = String(row[mapping['ruang']] || '').trim();
+                    if (ruangValue) ruang = ruangValue;
+                }
+
+                let agenda = '-';
+                if (mapping['agenda']) {
+                    const agendaValue = String(row[mapping['agenda']] || '').trim();
+                    if (agendaValue) agenda = agendaValue;
+                }
+
+                let [hours, minutes] = waktu.split(':').map(Number);
+                if (isNaN(hours)) hours = 10;
+                if (isNaN(minutes)) minutes = 0;
+                
+                let callDate = new Date(tanggal);
+                callDate.setHours(hours, minutes + waktuOffset);
+                const waktuPanggilan = `${String(callDate.getHours()).padStart(2, '0')}:${String(callDate.getMinutes()).padStart(2, '0')}`;
+
+                const pihak = [];
+                
+                if (mapping['penggugat']) {
+                    const penggugatList = parseMultiplePihakFlag ? 
+                        parseMultiplePihak(String(row[mapping['penggugat']]), true, 'penggugat') : 
+                        [String(row[mapping['penggugat']])];
+                    penggugatList.forEach(nama => {
+                        if (nama && nama.trim() && nama.trim() !== '-') {
+                            pihak.push({ 
+                                jenis: 'Penggugat', 
+                                nama: nama.trim(), 
+                                noHp: '', 
+                                hadir: false,
+                                waktuHadir: null
+                            });
+                        }
+                    });
+                }
+                
+                if (mapping['tergugat']) {
+                    const tergugatList = parseMultiplePihakFlag ? 
+                        parseMultiplePihak(String(row[mapping['tergugat']]), true, 'tergugat') : 
+                        [String(row[mapping['tergugat']])];
+                    tergugatList.forEach(nama => {
+                        if (nama && nama.trim() && nama.trim() !== '-') {
+                            pihak.push({ 
+                                jenis: 'Tergugat', 
+                                nama: nama.trim(), 
+                                noHp: '', 
+                                hadir: false,
+                                waktuHadir: null
+                            });
+                        }
+                    });
+                }
+                
+                // Parsing majelis hakim dengan gelar
+                if (mapping['hakim']) {
+                    const hakimList = parseMultiplePihakFlag ? 
+                        parseMultiplePihak(String(row[mapping['hakim']]), true, 'hakim') : 
+                        [String(row[mapping['hakim']])];
+                    
+                    hakimList.forEach((nama, idx) => {
+                        if (nama && nama.trim() && nama.trim() !== '-') {
+                            const jenis = idx === 0 ? 'Hakim Ketua' : `Hakim Anggota ${idx}`;
+                            pihak.push({ 
+                                jenis, 
+                                nama: nama.trim(), 
+                                noHp: '', 
+                                hadir: false,
+                                waktuHadir: null
+                            });
+                        }
+                    });
+                }
+                
+                // Panitera Pengganti - auto-fill nomor HP dari database
+                if (mapping['pp']) {
+                    const ppList = parseMultiplePihak(String(row[mapping['pp']]), false, 'pp');
+                    ppList.forEach(nama => {
+                        if (nama && nama.trim() && nama.trim() !== '-') {
+                            const existingNoHp = getPPPhone(nama);
+                            
+                            pihak.push({ 
+                                jenis: 'Panitera Pengganti (PP)', 
+                                nama: nama.trim(), 
+                                noHp: existingNoHp || '',
+                                hadir: false,
+                                waktuHadir: null
+                            });
+                        }
+                    });
+                }
+
+                if (pihak.length === 0) {
+                    pihak.push({ 
+                        jenis: 'Pihak Lainnya', 
+                        nama: '-', 
+                        noHp: '', 
+                        hadir: false,
+                        waktuHadir: null
+                    });
+                }
+
+                let template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pukul {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
+                
+                if (!generateTemplate) {
+                    template = document.getElementById('inputTemplateTTS').value || template;
+                }
+
+                const newJadwal = {
+                    id: Date.now() + Math.random(),
+                    tanggal: String(tanggal),
+                    waktu: String(waktu),
+                    waktuPanggilan,
+                    nomor,
+                    ruang: String(ruang),
+                    agenda: String(agenda),
+                    template,
+                    pihak,
+                    called: false,
+                    manualCalled: false,
+                    selesai: false,
+                    allPresentMarked: false,
+                    updatedAt: new Date().toISOString(),
+                    createdAt: new Date().toISOString(),
+                    importedFrom: 'SIPP'
+                };
+
+                jadwalList.push(newJadwal);
+                importedCount++;
+                console.log(`Baris ${index + 1}: Berhasil import ${nomor}`);
+                
+            } catch (error) {
+                console.error(`Error pada baris ${index + 1}:`, error);
+                errorCount++;
+            }
+        });
+
+        saveDB();
+        renderList();
+
+        addToHistory({
+            source: 'File Upload: ' + document.getElementById('fileName').textContent,
+            count: importedCount,
+            updated: updatedCount,
+            skipped: skippedCount,
+            errors: errorCount,
+            timestamp: new Date().toISOString()
+        });
+
+        let message = `Import selesai! ${importedCount} data baru ditambahkan, ${updatedCount} data diupdate, ${skippedCount} dilewati.`;
+        if (errorCount > 0) message += ` Terjadi ${errorCount} error.`;
+        
+        showNotification(message);
+        alert(message);
+        closeImportModal();
+        
+    } catch (error) {
+        console.error('Error dalam proses import:', error);
+        alert('Terjadi kesalahan saat import: ' + error.message);
+    }
 }
 
 function processImportFromAPI() {
@@ -3253,7 +3573,6 @@ function processImportFromAPI() {
         alert('Tidak ada data dari API untuk diimport!');
         return;
     }
-    
     processImport();
 }
 
@@ -3290,11 +3609,10 @@ function renderImportHistory() {
     `).join('');
 }
 
-// ==================== SIPP API FUNCTIONS ====================
 async function saveSippConfig() {
     sippConfig = {
         baseUrl: document.getElementById('apiBaseUrl').value.trim(),
-        username: document.getElementById('apiUsername').value.trim(),
+        username: sippConfig.username,
         password: document.getElementById('apiPassword').value.trim() || sippConfig.password
     };
     localStorage.setItem('sipp_config', JSON.stringify(sippConfig));
@@ -3319,9 +3637,7 @@ async function sippLogin() {
         
         const response = await fetch(`${baseUrl}/login`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
             body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
         });
         
@@ -3483,6 +3799,56 @@ function formatDateFromSipp(dateString) {
         return new Date().toISOString().split('T')[0];
     }
     return date.toISOString().split('T')[0];
+}
+
+// ==================== INPUT NO HP MODAL ====================
+function openInputNoHpModal(jadwalId, pihakIndex) {
+    const item = jadwalList.find(j => j.id === jadwalId);
+    if (!item) return;
+    
+    const pihak = item.pihak[pihakIndex];
+    if (!pihak) return;
+    
+    currentInputNoHpJadwalId = jadwalId;
+    currentInputNoHpIndex = pihakIndex;
+    
+    document.getElementById('inputNoHpNama').value = pihak.nama;
+    document.getElementById('inputNoHpValue').value = pihak.noHp || '';
+    document.getElementById('inputNoHpModal').classList.remove('hidden');
+}
+
+function closeInputNoHpModal() {
+    document.getElementById('inputNoHpModal').classList.add('hidden');
+    currentInputNoHpJadwalId = null;
+    currentInputNoHpIndex = null;
+}
+
+function saveNoHpPihak() {
+    if (currentInputNoHpJadwalId === null || currentInputNoHpIndex === null) return;
+    
+    const noHp = document.getElementById('inputNoHpValue').value.trim();
+    const namaPihak = document.getElementById('inputNoHpNama').value;
+    
+    const item = jadwalList.find(j => j.id === currentInputNoHpJadwalId);
+    if (item) {
+        item.pihak[currentInputNoHpIndex].noHp = noHp;
+        
+        const jenisPihak = item.pihak[currentInputNoHpIndex].jenis;
+        if (jenisPihak === 'Panitera Pengganti (PP)' && noHp) {
+            savePPPhone(namaPihak, noHp);
+        }
+        
+        saveDB();
+        
+        if (selectedId === currentInputNoHpJadwalId) {
+            selectedItemData = item;
+            renderPresensiPanel(item);
+        }
+        renderList();
+        showNotification('Nomor HP berhasil disimpan!');
+    }
+    
+    closeInputNoHpModal();
 }
 </script>
 </body>
