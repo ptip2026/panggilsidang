@@ -414,15 +414,15 @@ body {
                     <option value="">Pilih Ruang Sidang (opsional)</option>
                     <option value="Ruang Sidang Utama" selected>Ruang Sidang Utama</option>
                     <option value="Ruang Sidang Anak">Ruang Sidang Anak</option>
-                    <option value="Ruang Sidang 1">Ruang Sidang 1</option>
-                    <option value="Ruang Sidang 2">Ruang Sidang 2</option>
-                    <option value="Ruang Sidang 3">Ruang Sidang 3</option>
-                    <option value="Ruang Sidang 4">Ruang Sidang 4</option>
-                    <option value="Ruang Sidang 5">Ruang Sidang 5</option>
-                    <option value="Ruang Sidang 6">Ruang Sidang 6</option>
-                    <option value="Ruang Sidang 7">Ruang Sidang 7</option>
-                    <option value="Ruang Sidang 8">Ruang Sidang 8</option>
-                    <option value="Ruang Sidang 9">Ruang Sidang 9</option>
+                    <option value="Ruang Sidang 01">Ruang Sidang 01</option>
+                    <option value="Ruang Sidang 02">Ruang Sidang 02</option>
+                    <option value="Ruang Sidang 03">Ruang Sidang 03</option>
+                    <option value="Ruang Sidang 04">Ruang Sidang 04</option>
+                    <option value="Ruang Sidang 05">Ruang Sidang 05</option>
+                    <option value="Ruang Sidang 06">Ruang Sidang 06</option>
+                    <option value="Ruang Sidang 07">Ruang Sidang 07</option>
+                    <option value="Ruang Sidang 08">Ruang Sidang 08</option>
+                    <option value="Ruang Sidang 09">Ruang Sidang 09</option>
                     <option value="Ruang Sidang 10">Ruang Sidang 10</option>
                     <option value="Ruang Sidang 11">Ruang Sidang 11</option>
                     <option value="Ruang Sidang 12">Ruang Sidang 12</option>
@@ -433,14 +433,25 @@ body {
                 <input type="text" id="inputAgenda" class="input-elegant w-full px-3 py-2 rounded-lg text-sm" placeholder="Mediasi, Pemeriksaan, dll">
             </div>
             <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-800 space-y-3">
-                <div class="flex justify-between items-center">
-                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                         <i class="fas fa-microphone-alt text-yellow-600"></i>
-                        Template Panggilan
+                        Template Panggilan (Fleksibel - Bisa Diedit)
                     </label>
-                    <button onclick="resetTemplateDefault()" class="text-[10px] text-yellow-600 hover:text-yellow-500 underline">Reset Default</button>
-                </div>
                 <textarea id="inputTemplateTTS" rows="4" class="input-elegant w-full px-3 py-2 rounded-lg text-sm font-mono text-xs leading-relaxed resize-y" placeholder="Ketik teks panggilan..."></textarea>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <button onclick="setTemplatePreset('full')" class="text-[10px] px-2 py-1.5 rounded bg-slate-800 text-yellow-500 hover:bg-slate-700 border border-yellow-600/30 transition-colors" title="Dengan waktu sidang">
+                        <i class="fas fa-clock"></i> Dengan Waktu
+                    </button>
+                    <button onclick="setTemplatePreset('notime')" class="text-[10px] px-2 py-1.5 rounded bg-slate-800 text-yellow-500 hover:bg-slate-700 border border-yellow-600/30 transition-colors" title="Tanpa waktu sidang">
+                        <i class="fas fa-ban"></i> Tanpa Waktu
+                    </button>
+                    <button onclick="setTemplatePreset('simple')" class="text-[10px] px-2 py-1.5 rounded bg-slate-800 text-yellow-500 hover:bg-slate-700 border border-yellow-600/30 transition-colors" title="Template singkat">
+                        <i class="fas fa-compress"></i> Ringkas
+                    </button>
+                    <button onclick="resetTemplateDefault()" class="text-[10px] px-2 py-1.5 rounded bg-slate-800 text-yellow-500 hover:bg-slate-700 border border-yellow-600/30 transition-colors" title="Reset ke default">
+                        <i class="fas fa-undo"></i> Reset
+                    </button>
+                </div>
                 <div class="flex flex-wrap gap-2 items-center">
                     <span class="text-[10px] text-slate-500 uppercase">Insert:</span>
                     <button onclick="insertVar('{{nomor}}')" class="text-[10px] px-2 py-1 rounded bg-slate-800 text-yellow-600 hover:bg-slate-700 border border-slate-700 transition-colors">{{nomor}}</button>
@@ -567,10 +578,11 @@ body {
                         <h4 class="text-[10px] text-yellow-500 uppercase tracking-widest font-bold flex items-center gap-2">
                             <i class="fas fa-volume-up"></i> Preview TTS
                         </h4>
+                        <button onclick="syncTemplateToCase()" class="text-[10px] px-2 py-1 rounded bg-yellow-600/20 text-yellow-500 hover:bg-yellow-600/30 border border-yellow-600/30 transition-colors" title="Simpan template ke perkara terpilih">
+                            <i class="fas fa-sync"></i> Sync Template
+                        </button>
                     </div>
-                    <div id="previewTTS" class="text-sm text-yellow-100/90 italic leading-relaxed max-h-[120px] overflow-y-auto p-3 bg-slate-900/60 rounded border border-yellow-600/20 text-xs font-mono whitespace-pre-wrap scrollbar-thin">
-                        Preview teks panggilan...
-                    </div>
+                    <textarea id="previewTTS" rows="4" class="input-elegant w-full text-sm text-yellow-100/90 italic leading-relaxed max-h-[150px] overflow-y-auto p-3 bg-slate-900/60 rounded-lg border border-yellow-600/20 text-xs font-mono whitespace-pre-wrap scrollbar-thin resize-y" oninput="onPreviewTTSEdit()" placeholder="Preview teks panggilan...">Preview teks panggilan...</textarea>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="testPreviewTTS()" class="py-2 rounded-lg border border-yellow-600/30 text-yellow-600 text-xs hover:bg-yellow-600/10 transition-colors flex items-center justify-center gap-1">
@@ -2123,8 +2135,34 @@ function renderList() {
     }).join('');
 }
 
+// ==================== TEMPLATE PRESET FLEKSIBEL ====================
+function setTemplatePreset(preset) {
+    let template = '';
+    
+    switch(preset) {
+        case 'full':
+            // Template dengan waktu sidang
+            template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pada jam {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
+            break;
+        case 'notime':
+            // Template TANPA waktu sidang
+            template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
+            break;
+        case 'simple':
+            // Template ringkas/singkat
+            template = "Perkara nomor {{nomor}} di {{ruang}}. Agenda: {{agenda}}. Dimulai sekarang.";
+            break;
+        default:
+            return;
+    }
+    
+    document.getElementById('inputTemplateTTS').value = template;
+    updateInputPreview();
+    showNotification(`Template "${preset}" diterapkan!`);
+}
+
 function resetTemplateDefault() {
-    document.getElementById('inputTemplateTTS').value = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pukul {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
+    document.getElementById('inputTemplateTTS').value = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pada jam {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
     updateInputPreview();
 }
 
@@ -2141,30 +2179,105 @@ function insertVar(variable) {
 }
 
 function updateInputPreview() {
-    const template = document.getElementById('inputTemplateTTS').value;
+    let template = document.getElementById('inputTemplateTTS').value;
     const nomor = document.getElementById('inputNomor').value || '[nomor]';
     const ruang = document.getElementById('inputRuang').value || 'Ruang Sidang Utama';
     const waktu = document.getElementById('inputWaktu').value || '10:00';
     const agenda = document.getElementById('inputAgenda').value || '[agenda]';
+    
+    // Hilangkan redundansi "pukul" jika sebelum {{waktu}} sudah ada kata waktu
+    template = template.replace(/\bpukul\s+{{waktu}}/gi, '{{waktu}}');
+    template = template.replace(/\bpukul\s+(\d{1,2}:\d{2})/gi, '$1');
+    
     let preview = template
         .replace(/{{nomor}}/g, nomor)
         .replace(/{{ruang}}/g, ruang)
         .replace(/{{waktu}}/g, waktu)
         .replace(/{{agenda}}/g, agenda);
-    document.getElementById('previewTTS').textContent = preview;
+    document.getElementById('previewTTS').value = preview;
     currentPreviewText = preview;
 }
 
 ['inputTemplateTTS', 'inputNomor', 'inputRuang', 'inputWaktu', 'inputAgenda'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
         updateInputPreview();
-        if (editingId && selectedId === editingId) updatePreviewFromInput();
+        // Save template changes back to selected item if in edit mode
+        if (editingId && selectedId === editingId) {
+            updatePreviewFromInput();
+        }
+        // Also update the selected item's template in real-time for immediate use
+        if (selectedItemData && !editingId) {
+            selectedItemData._tempTemplate = document.getElementById('inputTemplateTTS').value;
+        }
     });
 });
 
 function updatePreviewFromInput() {
     updateInputPreview();
     if (selectedItemData) selectedItemData._tempTemplate = document.getElementById('inputTemplateTTS').value;
+}
+
+function onPreviewTTSEdit() {
+    currentPreviewText = document.getElementById('previewTTS').value;
+}
+
+// ==================== NORMALISASI RUANG SIDANG ====================
+// SIPP menggunakan format "01", "02", "03" tapi SIPANGGIL menggunakan "1", "2", "3"
+// Fungsi ini menormalisasi kedua format agar kompatibel
+function normalizeRuangSidang(ruang) {
+    if (!ruang) return ruang;
+    // "Ruang Sidang 01" → "Ruang Sidang 01" (pertahankan format SIPP)
+    // "Ruang Sidang 1" → "Ruang Sidang 01" (konversi ke format SIPP)
+    // Tapi juga handle kasus khusus: "Ruang Sidang 10" tetap "Ruang Sidang 10"
+    let normalized = ruang.replace(/Ruang\s+Sidang\s+(\d+)/gi, function(match, num) {
+        const n = parseInt(num, 10);
+        return 'Ruang Sidang ' + String(n).padStart(2, '0');
+    });
+    return normalized;
+}
+
+// Set ruang sidang dropdown ke nilai yang sesuai (handle format 01 dan 1)
+function setRuangSidangSelect(ruangValue) {
+    const select = document.getElementById('inputRuang');
+    if (!ruangValue) {
+        select.value = 'Ruang Sidang Utama';
+        return;
+    }
+    // Coba langsung
+    select.value = ruangValue;
+    if (select.value === ruangValue) return; // Ketemu
+    // Coba normalisasi ke format 01
+    const normalized = normalizeRuangSidang(ruangValue);
+    select.value = normalized;
+    if (select.value === normalized) return; // Ketemu setelah normalisasi
+    // Coba tanpa leading zero
+    const withoutLeadingZero = ruangValue.replace(/Ruang\s+Sidang\s+0*(\d+)/gi, 'Ruang Sidang $1');
+    select.value = withoutLeadingZero;
+    if (select.value === withoutLeadingZero) return;
+    // Jika tetap tidak ketemu, fallback ke Utama
+    select.value = 'Ruang Sidang Utama';
+}
+
+// Simpan template & data yang diedit ke perkara sebelumnya sebelum berpindah
+function autoSaveCurrentTemplate() {
+    if (!selectedItemData) return;
+    // Simpan template yang sedang diedit ke data perkara yang dipilih
+    const currentTemplate = document.getElementById('inputTemplateTTS').value;
+    if (currentTemplate && currentTemplate !== selectedItemData.template) {
+        selectedItemData.template = currentTemplate;
+        saveDB();
+    }
+}
+
+function syncTemplateToCase() {
+    if (!selectedItemData) {
+        alert('Pilih perkara terlebih dahulu!');
+        return;
+    }
+    const newTemplate = document.getElementById('inputTemplateTTS').value;
+    selectedItemData.template = newTemplate;
+    saveDB();
+    showNotification('Template berhasil disinkronkan ke perkara!');
 }
 
 function getPihakOptions(selected = '') {
@@ -2203,7 +2316,7 @@ function simpanJadwal() {
     const waktu = document.getElementById('inputWaktu').value || '10:00';
     const waktuPanggilan = document.getElementById('inputWaktuPanggilan').value || '09:45';
     const nomor = document.getElementById('inputNomor').value || '-';
-    const ruang = document.getElementById('inputRuang').value || 'Ruang Sidang Utama';
+    const ruang = normalizeRuangSidang(document.getElementById('inputRuang').value || 'Ruang Sidang Utama');
     const agenda = document.getElementById('inputAgenda').value || '-';
     const template = document.getElementById('inputTemplateTTS').value;
 
@@ -2279,7 +2392,15 @@ function simpanJadwal() {
     resetForm();
     if (selectedId === data.id) {
         selectedItemData = data;
-        updatePreviewForItem(data);
+        // Re-populate form with saved data so preview stays synced after resetForm
+        document.getElementById('inputNomor').value = data.nomor;
+        setRuangSidangSelect(data.ruang);
+        document.getElementById('inputWaktu').value = data.waktu;
+        document.getElementById('inputAgenda').value = data.agenda;
+        document.getElementById('inputTanggal').value = data.tanggal;
+        document.getElementById('inputWaktuPanggilan').value = data.waktuPanggilan || '09:45';
+        document.getElementById('inputTemplateTTS').value = data.template;
+        updateInputPreview();
         renderPresensiPanel(data);
     }
 }
@@ -2295,7 +2416,7 @@ function editJadwal(id) {
     document.getElementById('inputWaktu').value = item.waktu;
     document.getElementById('inputWaktuPanggilan').value = item.waktuPanggilan || '09:45';
     document.getElementById('inputNomor').value = item.nomor;
-    document.getElementById('inputRuang').value = item.ruang;
+    setRuangSidangSelect(item.ruang);
     document.getElementById('inputAgenda').value = item.agenda;
     document.getElementById('inputTemplateTTS').value = item.template;
     updateInputPreview();
@@ -2317,6 +2438,17 @@ function cancelEdit() {
     document.getElementById('formTitle').textContent = 'Input Jadwal Sidang Baru';
     document.getElementById('btnSimpanText').textContent = 'Simpan ke Database';
     resetForm();
+    // Re-populate form with selected case data to keep preview synced
+    if (selectedItemData) {
+        document.getElementById('inputNomor').value = selectedItemData.nomor;
+        setRuangSidangSelect(selectedItemData.ruang);
+        document.getElementById('inputWaktu').value = selectedItemData.waktu;
+        document.getElementById('inputAgenda').value = selectedItemData.agenda;
+        document.getElementById('inputTanggal').value = selectedItemData.tanggal;
+        document.getElementById('inputWaktuPanggilan').value = selectedItemData.waktuPanggilan || '09:45';
+        document.getElementById('inputTemplateTTS').value = selectedItemData.template;
+        updateInputPreview();
+    }
 }
 
 function resetForm() {
@@ -2339,7 +2471,7 @@ function deleteJadwal(id, event) {
         selectedId = null;
         selectedItemData = null;
         document.getElementById('panelPresensi').innerHTML = `<div class="text-center text-slate-600 py-8 text-sm italic"><i class="fas fa-hand-point-left text-3xl opacity-30 mb-2"></i><p>Klik jadwal untuk input presensi</p></div>`;
-        document.getElementById('previewTTS').textContent = "Preview teks panggilan...";
+        document.getElementById('previewTTS').value = "Preview teks panggilan...";
         currentPreviewText = '';
     }
     if (editingId === id) cancelEdit();
@@ -2531,11 +2663,29 @@ function showNotification(message) {
 }
 
 function selectJadwal(id) {
+    // Auto-save template ke perkara sebelumnya sebelum berpindah ke perkara lain
+    if (selectedId && selectedId !== id && !editingId) {
+        autoSaveCurrentTemplate();
+    }
+    
     selectedId = id;
     selectedItemData = jadwalList.find(j => j.id === id);
+    if (!selectedItemData) return;
     renderList();
     renderPresensiPanel(selectedItemData);
-    updatePreviewForItem(selectedItemData);
+    
+    // Populate left form with selected case data (without entering edit mode)
+    if (!editingId || editingId !== id) {
+        document.getElementById('inputNomor').value = selectedItemData.nomor;
+        setRuangSidangSelect(selectedItemData.ruang);
+        document.getElementById('inputWaktu').value = selectedItemData.waktu;
+        document.getElementById('inputAgenda').value = selectedItemData.agenda;
+        document.getElementById('inputTanggal').value = selectedItemData.tanggal;
+        document.getElementById('inputWaktuPanggilan').value = selectedItemData.waktuPanggilan || '09:45';
+        document.getElementById('inputTemplateTTS').value = selectedItemData.template;
+    }
+    
+    updateInputPreview(); // Uses form data which is now synced with selected case
 
     const statusEl = document.getElementById('statusKehadiran');
     if (selectedItemData.selesai) {
@@ -2555,12 +2705,18 @@ function selectJadwal(id) {
 
 function updatePreviewForItem(item) {
     if (!item) return;
-    const preview = item.template
+    let template = item.template;
+    
+    // Hilangkan redundansi "pukul" jika sebelum {{waktu}} atau waktu sudah ada kata waktu
+    template = template.replace(/\bpukul\s+{{waktu}}/gi, '{{waktu}}');
+    template = template.replace(/\bpukul\s+(\d{1,2}:\d{2})/gi, '$1');
+    
+    const preview = template
         .replace(/{{nomor}}/g, item.nomor)
         .replace(/{{ruang}}/g, item.ruang)
         .replace(/{{waktu}}/g, item.waktu)
         .replace(/{{agenda}}/g, item.agenda);
-    document.getElementById('previewTTS').textContent = preview;
+    document.getElementById('previewTTS').value = preview;
     currentPreviewText = preview;
 }
 
@@ -3313,7 +3469,7 @@ function processImport() {
                     
                     if (mapping['tanggal']) existingItem.tanggal = tanggal;
                     if (mapping['waktu']) existingItem.waktu = waktu;
-                    if (mapping['ruang']) existingItem.ruang = row[mapping['ruang']] || 'Ruang Sidang Utama';
+                    if (mapping['ruang']) existingItem.ruang = normalizeRuangSidang(row[mapping['ruang']] || 'Ruang Sidang Utama');
                     if (mapping['agenda']) existingItem.agenda = row[mapping['agenda']] || '-';
                     
                     const newPihak = [];
@@ -3407,7 +3563,7 @@ function processImport() {
                 let ruang = 'Ruang Sidang Utama';
                 if (mapping['ruang']) {
                     const ruangValue = String(row[mapping['ruang']] || '').trim();
-                    if (ruangValue) ruang = ruangValue;
+                    if (ruangValue) ruang = normalizeRuangSidang(ruangValue);
                 }
 
                 let agenda = '-';
@@ -3508,7 +3664,7 @@ function processImport() {
                     });
                 }
 
-                let template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pukul {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
+                let template = "Perhatian, kepada pihak dalam perkara nomor {{nomor}}, dimohon segera memasuki {{ruang}} pada jam {{waktu}}. Agenda {{agenda}} akan segera dimulai. Terima kasih.";
                 
                 if (!generateTemplate) {
                     template = document.getElementById('inputTemplateTTS').value || template;
@@ -3758,7 +3914,7 @@ function processSippData(data) {
         tanggal: formatDateFromSipp(item.tanggal_sidang || item.tanggal),
         waktu: item.jam_sidang || item.waktu || '10:00',
         nomor: item.nomor_perkara || item.no_perkara || item.nomor || `TANPA_NOMOR_${Date.now()}`,
-        ruang: item.ruang_sidang || item.ruangan || 'Ruang Sidang Utama',
+        ruang: normalizeRuangSidang(item.ruang_sidang || item.ruangan || 'Ruang Sidang Utama'),
         agenda: item.agenda || item.jenis_sidang || '-',
         penggugat: item.pihak_penggugat || item.penggugat || '',
         tergugat: item.pihak_tergugat || item.tergugat || '',
